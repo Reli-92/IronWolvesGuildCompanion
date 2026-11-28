@@ -1,0 +1,4 @@
+0.6.0 development preview (not production ready)
+Central outbound queue, rate-limited roster requests, hourly profile/presence/game refresh, guild roster-based Gem Blast sender validation, management window (/iwmanage), local roster history, observed activity, profession directory, local attendance and self-declared main labels.
+Existing loot, games, calendar, PvP and requests retained. No third-party source copied.
+Not implemented: full distributed revision/ACK protocol, shared alt/history/attendance, recipe/cooldown scanning, bank, polls, raid readiness, alliance, full disconnect recovery. Lua 5.4 syntax checked only; Forever runtime and multi-client testing required. Queue acceptance is not delivery confirmation. Activity is observed, not authoritative inactivity. No departure inference from partial rosters.

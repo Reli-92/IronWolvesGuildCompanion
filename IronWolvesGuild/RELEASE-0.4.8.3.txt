@@ -1,0 +1,9 @@
+Iron Wolves Guild Companion v0.4.8.3 beta
+- Larger integrated calendar and centered title.
+- Read-only colored event bars with up to four overlapping lanes per week.
+- Consecutive Blizzard day entries merged into multi-day bars.
+- GoW events linked to Blizzard copies by GoW ID or matching title/time.
+- Calendar refresh control with one-minute throttle.
+- Configurable main window priority and raise-on-click under Settings > Window.
+- Bundled GoW snapshot remains unchanged.
+NOTE: WoW Forever runtime compatibility requires in-game testing.

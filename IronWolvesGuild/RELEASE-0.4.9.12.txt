@@ -1,0 +1,1 @@
+v0.4.9.12 beta: Group-unit recipient whisper targeting; officer verification fallback to exact guild roster rank; invitation send/receive/acknowledgment diagnostics. No automatic loot assignment.

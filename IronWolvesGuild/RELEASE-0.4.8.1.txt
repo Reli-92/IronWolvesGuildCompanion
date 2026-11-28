@@ -1,0 +1,2 @@
+v0.4.8.1 Beta - Embedded Guild Calendar
+Replaces Events popup with month grid, date selection, previous/next/today controls, Guilds of WoW source filter and event details. Reads bundled GoW export snapshot only. No live sync, Blizzard calendar integration, event creation or signup actions.

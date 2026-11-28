@@ -1,0 +1,1 @@
+v0.4.9.18 Beta: Loot-interest popup resolves remote item names from a transmitted plain name and cached item data. Council can select Need, Off Spec and Disenchant responders; Pass remains excluded. Duplicate responses ignored. Native Master Loot assignment retained. Requires in-game validation.

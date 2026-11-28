@@ -1,0 +1,8 @@
+Iron Wolves Guild Companion 0.8.0 integration, modified 2026-11-28.
+Based on Guildy v1.20.0 by Conoar, https://github.com/svengabr/Guildy.
+Original copyright notices and GPL-3.0-or-later license retained in LICENSE.
+Modified files: Guildy.toc, UI/Main.lua, UI/TabCommunities.lua; added UI/IronWolves.lua.
+The supplied Lua source is the editable source of this modified Guildy component.
+No warranty. Redistribution of the modified Guildy component is under GPL-3.0-or-later.
+
+0.8.1: embedded under IronWolvesGuild/GuildInterface, isolated namespace, updated texture paths and combined manifest. Upstream protocol version retained.

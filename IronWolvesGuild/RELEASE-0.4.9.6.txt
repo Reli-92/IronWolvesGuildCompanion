@@ -1,0 +1,1 @@
+v0.4.9.6-beta: Auto loot bridge uses native GetLootThreshold when available, while preserving manual addon rarity; roll creation returns success; diagnostic output reports auto threshold and rejection reason; pending drops cleared on LOOT_CLOSED. Does not auto-assign loot.

@@ -1,0 +1,1 @@
+0.4.8.0-beta: Dashboard bio layout containment, opt-in settings-based guild profile request/reply, remote profession/bio/item ID snapshot. Only guild members. No external API, recipe sync or arbitrary item links. In-game testing required.

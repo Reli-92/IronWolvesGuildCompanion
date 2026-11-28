@@ -1,0 +1,7 @@
+Iron Wolves Guild Companion v0.4.9.9 beta
+- Roll invitation close button and reopen method
+- Party/raid addon invitation transport and acknowledgment
+- Version footer in loot windows
+- Loot queue preserved after loot window closes; queue summary in manager
+- Roll collection and officer confirmation remain authoritative
+- Requires live WoW Forever testing

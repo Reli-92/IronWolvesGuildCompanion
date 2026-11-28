@@ -1,0 +1,3 @@
+Iron Wolves Guild Companion v0.4.9.0 beta
+Guild Requests: categories, create, volunteer, complete, reopen, withdraw, status filter, pagination, and addon GUILD/WHISPER sync.
+Requires both members online with addon. No server persistence; saved local snapshots. Client-side membership checks are not cryptographic authentication.

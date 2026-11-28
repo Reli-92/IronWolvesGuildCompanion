@@ -1,0 +1,11 @@
+Iron Wolves Guild Companion 0.4.9.19 Beta — Loot Reliability
+
+- 120-second loot-interest deadline for each session, owner-authoritative.
+- Loot Council session operator can extend interest by 60 seconds per click or lock early.
+- Deadline and lock synchronized to group members via addon messages.
+- Members may change their selection until lock; repeated identical choices are ignored.
+- Unanswered members marked Pass at lock/timeout; Council eligibility selection remains manual.
+- Loot Manager displays live interest countdown and response count.
+- Distinct loot session IDs preserved; no changes to native master loot assignment or pity.
+
+Testing required inside WoW Forever. Multi-client disconnect recovery remains best-effort; full state recovery is not guaranteed.

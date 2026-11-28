@@ -1,0 +1,1 @@
+v0.4.9.13 Beta: roll invitation surname-aware matching, recipient authorization diagnostics, guild roster rank fallback, communication prefix registration diagnostics. Cross-client delivery requires testing.

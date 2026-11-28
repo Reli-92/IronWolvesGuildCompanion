@@ -1,0 +1,1 @@
+v0.4.9.17 Beta — Loot interest responses (Need / Off Spec / Disenchant / Pass) before council eligibility. Guild-only addon communication. Council approves eligible rolls; native Master Loot remains responsible for physical awards. In-game testing required.

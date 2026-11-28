@@ -1,0 +1,10 @@
+Iron Wolves Guild Companion 0.5.0
+- Minimap bag: reduce repeated reparenting/arrangement, recover on world entry and combat end.
+- Roster: Companion presence via rate-limited guild addon handshake. Online clients reply; unknown is not equivalent to uninstalled.
+- Games tab: hub for the existing guild PvP leaderboard; additional games need separate definitions.
+- Preserve v0.4.9.19 loot reliability.
+- Guild presence is session-only and requires both clients to run 0.5.0; no permanent installation tracking.
+
+- Guild-only addon version handshake: detect newer peer versions and show one warning per login session.
+- Dashboard header displays installed version and latest version detected from online guildmates.
+- Detection requires both clients to support IWGC5; older releases cannot be retroactively notified.

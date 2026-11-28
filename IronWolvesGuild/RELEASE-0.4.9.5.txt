@@ -1,0 +1,3 @@
+v0.4.9.5 Beta — Loot quality return-value fix and compact loot manager.
+Automatic loot queue retained; awards remain officer-confirmed.
+Live WoW Forever validation required.

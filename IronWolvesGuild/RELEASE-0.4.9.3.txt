@@ -1,0 +1,6 @@
+Iron Wolves Guild Companion 0.4.9.3 Beta - PvP Window Navigation Fix
+- PvP Leaderboards no longer hides the Guild Companion window.
+- Added Back to Guild Companion button in PvP header.
+- Closing PvP via X or Escape returns focus to Companion.
+- Reopening PvP reuses the existing window.
+- All existing modules and saved settings preserved.

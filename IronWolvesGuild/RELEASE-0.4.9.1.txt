@@ -1,0 +1,2 @@
+Iron Wolves Guild Companion v0.4.9.1 beta
+Guild Requests: Category selection is now a six-option anchored dropdown rather than cycling through categories. Other features retained.
