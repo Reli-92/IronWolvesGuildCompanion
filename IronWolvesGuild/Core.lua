@@ -286,7 +286,6 @@ local function InitDB()
     db.audit     = db.audit or {}       -- administrative audit log
     db.minQuality = tonumber(db.minQuality) or 3
     db.promptEnabled = db.promptEnabled ~= false -- ask when entering a dungeon or raid
-    db.minimapAngle = tonumber(db.minimapAngle) or 225
     db.session   = db.session           -- current roll session (survives /reload)
     for _, n in ipairs(C.DEFAULT_OFFICERS) do
         local k = IWL:Norm(n)
@@ -326,8 +325,9 @@ function IWL.events:ADDON_LOADED(name)
     self.Comms:Init()
     if self.ProfileSync then self.ProfileSync:Init() end
     if self.GuildPresence then self.GuildPresence:Init() end
+    self.RaidTeams:Init()
     self.Roll:Resume()
-    self:Print("Guild Companion v0.8.1 loaded. Type |cffffffff/iwl|r.")
+    self:Print("Guild Companion v" .. self.Version .. " loaded. Type |cffffffff/iwl|r.")
 end
 
 function IWL.events:PLAYER_LOGIN()
@@ -335,6 +335,9 @@ function IWL.events:PLAYER_LOGIN()
     if self.Profiles and self.Profiles.StartAutoRefresh then self.Profiles:StartAutoRefresh() end
     if self.GuildRoster then self.GuildRoster:Request() end
     self.Comms:RequestSync()
+    if C_Timer and C_Timer.After then
+        C_Timer.After(15, function() if self:IsIronWolvesMember() then self.RaidTeams:Request() end end)
+    end
     if self.GuildPresence and C_Timer and C_Timer.After then C_Timer.After(12,function() self.GuildPresence:Query() end) end
     -- Start one bounded sync cycle after login and repeat hourly. Never run per-frame requests.
     if not self.guildAutoSyncStarted and C_Timer and C_Timer.After then
@@ -346,8 +349,6 @@ function IWL.events:PLAYER_LOGIN()
         end
         C_Timer.After(20,cycle)
     end
-    self.UI:InitMinimap()
-    if self.MinimapBag then self.MinimapBag:Init() end
     self.UI:CheckInstancePrompt()
 end
 
@@ -358,8 +359,8 @@ end
 function IWL.events:CHAT_MSG_ADDON(prefix, msg, channel, sender)
     if self.GuildPresence then self.GuildPresence:OnMessage(prefix,msg,channel,sender) end
     self.Comms:OnMessage(prefix, msg, channel, sender)
+    self.RaidTeams:OnMessage(prefix, msg, channel, sender)
     if self.ProfileSync then self.ProfileSync:OnMessage(prefix,msg,channel,sender) end
-    if self.GuildRequests then self.GuildRequests:OnMessage(prefix,msg,channel,sender) end
 end
 
 function IWL.events:GROUP_ROSTER_UPDATE()
@@ -369,7 +370,6 @@ end
 
 function IWL.events:PLAYER_ENTERING_WORLD()
     self.UI:CheckInstancePrompt()
-    if self.MinimapBag and self.MinimapBag.Recover then self.MinimapBag:Recover() end
 end
 
 function IWL.events:ZONE_CHANGED_NEW_AREA()
@@ -378,7 +378,6 @@ end
 
 function IWL.events:PLAYER_REGEN_ENABLED()
     self.UI:CheckInstancePrompt()
-    if self.MinimapBag and self.MinimapBag.Recover then self.MinimapBag:Recover() end
 end
 
 function IWL.events:GUILD_ROSTER_UPDATE()

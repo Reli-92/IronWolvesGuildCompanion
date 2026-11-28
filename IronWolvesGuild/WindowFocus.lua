@@ -4,7 +4,7 @@ local Focus = { counter = 30, frames = {} }
 IWL.WindowFocus = Focus
 
 function Focus:Raise(window)
-    if not window then return end
+    if not window or window._iwlEmbedded then return end
     -- All companion windows share a strata; level decides which is on top.
     if window.SetFrameStrata then
         local db=IronWolvesGuildDB or {}
@@ -34,7 +34,7 @@ function Focus:Raise(window)
 end
 
 function Focus:Register(window)
-    if not window or window._ironWolvesFocusRegistered then return end
+    if not window or window._iwlEmbedded or window._ironWolvesFocusRegistered then return end
     window._ironWolvesFocusRegistered = true
     table.insert(self.frames, window)
     if window.HookScript then
@@ -56,7 +56,7 @@ end
 
 -- Frames are created lazily. Watch their creation without replacing any module methods.
 local names = {
-    "IronWolvesGuildMainFrame", "IronWolvesLootFrame", "IronWolvesPvPFrame",
+    "IronWolvesGuildMainFrame", "IronWolvesLootFrame",
     "IronWolvesLootCouncilFrame", "IronWolvesLootPityFrame",
     "IronWolvesLootHistoryFrame", "IronWolvesLootExportFrame",
     "IronWolvesLootInstancePrompt"

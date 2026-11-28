@@ -267,23 +267,15 @@ local function TellHidden()
   if ns.Chat then ns.Chat.Focus(false) end
 end
 
--- The version text in the window's title bar; a newer release in the guild is said in the chat once
--- per session (and again when a still newer one shows up)
-local announced
+-- Companion release status is independent of Guildy's sync protocol version.
 function UI.UpdateVersion()
-  local L = ns.L
-  local newer = ns.Sync and ns.Sync.NewerVersion()
-  if frame and frame.Version then
-    local text = L.VERSION_SHOWN:format(ns.Version())
-    if newer then text = text .. " " .. L.SEP .. " |cffff9933" .. L.UPDATE_AVAILABLE:format(newer) .. "|r" end
-    frame.Version.Text:SetText("Companion v0.8.1")
-    -- only as wide as its text: the rest of the title bar stays free for dragging the window
-    frame.Version:SetWidth(math.max(40, (frame.Version.Text:GetStringWidth() or 0) + 4))
+  if not frame or not frame.Version then return end
+  local text = "Companion v" .. root.Version
+  if root.GuildPresence.latest then
+    text = text .. "  |cffff9933" .. ns.L.UPDATE_AVAILABLE:format("v" .. root.GuildPresence.latest) .. "|r"
   end
-  if newer and announced ~= newer then
-    announced = newer
-    ns.Print(L.UPDATE_CHAT:format(newer, ns.Version()))
-  end
+  frame.Version.Text:SetText(text)
+  frame.Version:SetWidth(math.max(40, (frame.Version.Text:GetStringWidth() or 0) + 4))
 end
 
 local function Build()
@@ -425,10 +417,9 @@ local function Build()
   frame.Version.Text:SetPoint("LEFT")
   frame.Version:EnableMouse(true)
   frame.Version:SetScript("OnEnter", function(self)
-    local newer = ns.Sync and ns.Sync.NewerVersion()
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
-    GameTooltip:SetText(ns.L.VERSION_SHOWN:format(ns.Version()), 1, 0.82, 0)
-    GameTooltip:AddLine(newer and ns.L.UPDATE_TIP:format(newer) or ns.L.VERSION_CURRENT, 1, 1, 1, true)
+    GameTooltip:SetText("Iron Wolves Guild Companion", 1, 0.82, 0)
+    GameTooltip:AddLine(root.GuildPresence:UpdateStatus(), 1, 1, 1, true)
     GameTooltip:Show()
   end)
   frame.Version:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1043,7 +1034,10 @@ ns.On("COMMUNITY", function() UI.UpdateUnread() end)
 ns.On("CHAT", function(kind) if kind == "community" then UI.UpdateUnread() end end)
 
 ns.On("ROSTER", function() if frame then UpdateTitle() end end)
-ns.On("VERSION", function() UI.UpdateVersion() end)
+ns.On("COMPANION_PRESENCE", function()
+  UI.UpdateVersion()
+  if UI.Current() == "members" then RefreshLater("COMPANION_PRESENCE") end
+end)
 ns.On("GUILD", function()
   if not frame then return end
   UpdateTitle()

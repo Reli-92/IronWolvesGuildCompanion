@@ -1,9 +1,8 @@
 local ADDON, IWL = ...
 local C = {}; IWL.GuildCalendar = C
-local panel, title, monthText, statusText, detail, selectedText, prev, nextB, todayB, refreshB, gowB, blizzB
+local panel, title, monthText, statusText, detail, selectedText, prev, nextB, todayB, refreshB
 local cells, bars, overflowLabels = {}, {}, {}
 local month, year, selectedDay, selectedEvent
-local showGoW, showBlizzard = true, true
 local ready, lastRequest, lastLoaded = false, -9999, nil
 local status = "Blizzard calendar not loaded"
 local blizzardEvents = {}
@@ -47,10 +46,9 @@ local function request(force)
 end
 local function monthDays(y,m) return tonumber(date("%d",time({year=y,month=m+1,day=0,hour=12}))) or 30 end
 local function normalize(s)
- s=(s or ""):lower():gsub("%s*%-?gow[%-%s]*%d+",""):gsub("[^%w]","")
+ s=(s or ""):lower():gsub("[^%w]","")
  return s
 end
-local function gowId(s) return tonumber((s or ""):lower():match("gow[%-%s]*(%d+)")) end
 local function readMonth(y,m)
  local out={}
  if not ready or not apiReady() then return out end
@@ -80,27 +78,16 @@ listener:SetScript("OnEvent",function()
  if panel and panel:IsShown() then C:Refresh() end
 end)
 local function getEvents()
- local out={}
- if showGoW and IWL.GoWEventsSnapshot then
-  for _,e in ipairs(IWL.GoWEventsSnapshot.events or {}) do
-   if e.guild=="Iron Wolves" and tonumber(e.year)==year and tonumber(e.month)==month then
-    out[#out+1]={day=tonumber(e.day),lastDay=tonumber(e.day),title=e.title or "Guild event",hourText=e.hourText or "",description=e.description or "",durationText=e.durationText,source="Guilds of WoW",id=tonumber(e.id),category="guild"}
-   end
-  end
- end
- if showBlizzard then
-  for _,e in ipairs(readMonth(year,month)) do
-   local match=nil
-   for _,g in ipairs(out) do
-    if g.day==e.day and g.source=="Guilds of WoW" and
-      ((g.id and gowId(e.title)==g.id) or (normalize(g.title)==normalize(e.title) and g.hourText==e.hourText)) then match=g;break end
-   end
-   if match then match.source="Guilds of WoW + Blizzard";match.linked=true
-   else
-    local name=e.title:gsub("%-GoW[%-%s]*%d+","")
-    local category=(name:lower():find("call to arms",1,true) or name:lower():find("battleground",1,true)) and "pvp" or "world"
-    out[#out+1]={day=e.day,lastDay=e.day,title=name,hourText=e.hourText,source="Blizzard",category=category,calendarType=e.calendarType}
-   end
+ local out = readMonth(year,month)
+ for _, e in ipairs(out) do
+  local name = e.title:lower()
+  e.lastDay = e.day
+  if e.calendarType == "GUILD_EVENT" or e.calendarType == "GUILD_ANNOUNCEMENT" then
+   e.category = "guild"
+  elseif name:find("call to arms",1,true) or name:find("battleground",1,true) then
+   e.category = "pvp"
+  else
+   e.category = "world"
   end
  end
  -- The Blizzard calendar returns a day-entry for every day of long-running events.
@@ -146,8 +133,6 @@ function C:Create(parent)
  todayB=button(panel,"Today",68,function()local n=date("*t");month=n.month;year=n.year;selectedDay=n.day;selectedEvent=nil;C:Refresh()end)
  todayB:SetPoint("LEFT",nextB,"RIGHT",7,0)
  refreshB=button(panel,"Refresh Calendar",125,function()request(true);C:Refresh()end);refreshB:SetPoint("TOPRIGHT",-12,-40)
- blizzB=button(panel,"Blizzard: ON",114,function()showBlizzard=not showBlizzard;if showBlizzard then request() end;C:Refresh()end);blizzB:SetPoint("RIGHT",refreshB,"LEFT",-7,0)
- gowB=button(panel,"GoW: ON",96,function()showGoW=not showGoW;C:Refresh()end);gowB:SetPoint("RIGHT",blizzB,"LEFT",-7,0)
  statusText=font(panel,"GameFontHighlightSmall");statusText:SetPoint("TOPLEFT",12,-70);statusText:SetWidth(1020)
  cells={}
  for i=1,42 do
@@ -166,10 +151,7 @@ end
 function C:Refresh()
  if not panel then return end
  monthText:SetText(months[month].." "..year)
- gowB:SetText(showGoW and "GoW: ON" or "GoW: OFF");blizzB:SetText(showBlizzard and "Blizzard: ON" or "Blizzard: OFF")
- local snap=IWL.GoWEventsSnapshot
- local stamp=snap and snap.exportTime and date("%b %d %H:%M",snap.exportTime) or "unknown"
- statusText:SetText("GoW export: "..stamp.."   |   "..status..(lastLoaded and " ("..lastLoaded..")" or ""))
+ statusText:SetText(status..(lastLoaded and " ("..lastLoaded..")" or ""))
  local first=tonumber(date("%w",time({year=year,month=month,day=1,hour=12}))) or 0
  local total=monthDays(year,month)
  local width=math.max(750,panel:GetWidth()-24)
@@ -250,5 +232,5 @@ function C:Refresh()
   detail:SetText(#lines>0 and table.concat(lines,"\n") or "No events for this date.")
  else selectedText:SetText("Select a date");detail:SetText("") end
 end
-function C:Show() if panel then panel:Show();if showBlizzard then request() end;self:Refresh() end end
+function C:Show() if panel then panel:Show();request();self:Refresh() end end
 function C:Hide() if panel then panel:Hide() end end

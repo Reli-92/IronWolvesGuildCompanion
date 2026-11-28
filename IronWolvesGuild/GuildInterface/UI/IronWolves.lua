@@ -1,47 +1,191 @@
--- Modified integration for Iron Wolves Guild Companion, 2026-11-28. GPL-3.0-or-later.
-local _, root = ...
-local ns = root.GuildInterface
-local W, UI = ns.Widgets, ns.UI
-local function addon() return _G.IronWolvesLoot end
-local function allowed() local a=addon(); return a and a:IsIronWolvesMember() end
-local function build(title, description, actions)
- return function(panel)
-  local heading=W.Text(panel,'GameFontNormalLarge'); heading:SetPoint('TOPLEFT',18,-18); heading:SetText(title)
-  local desc=W.Text(panel,'GameFontHighlight'); desc:SetPoint('TOPLEFT',heading,'BOTTOMLEFT',0,-12); desc:SetText(description)
-  local buttons={}
-  for i,action in ipairs(actions) do
-   local b=W.Button(panel,action[1],function()
-    local a=addon(); if not allowed() then return end
-    if action[3] and not a.Permissions:Can(action[3]) then return end
-    action[2](a)
-   end,210)
-   b:SetPoint('TOPLEFT',18,-85-(i-1)*36); buttons[i]=b
-  end
-  local view={}
-  function view:Refresh()
-   local a=addon(); for i,action in ipairs(actions) do
-    buttons[i]:SetShown(not not (allowed() and (not action[3] or a.Permissions:Can(action[3]))))
-   end
-   desc:SetText(allowed() and description or 'Available only to Iron Wolves members.')
-  end
-  return view
- end
+-- GPL-3.0-or-later.
+local _, IWL = ...
+local ns = IWL.GuildInterface
+local W, UI, Panels = ns.Widgets, ns.UI, ns.CompanionPanels
+
+local function available(action)
+    return IWL:IsIronWolvesMember() and (not action.permission or IWL.Permissions:Can(action.permission))
 end
-ns.L.TAB_IWL_GAMES='Games'; ns.L.TAB_IWL_RAID='Loot / Raid'; ns.L.TAB_IWL_PVP='PvP'; ns.L.TAB_IWL_REQUESTS='Requests'
-UI.RegisterTab('iwlgames',11,'TAB_IWL_GAMES',build('Guild Games','Play the original Iron Wolves games and compete for guild scores.',{
- {'Gem Blast',function(a) a.Games:ToggleGemGame(true) end},
- {'Gem Blast leaderboard',function(a) a.Games:ToggleGemLeaderboard() end},
- {'Iron Mines',function(a) a.Games:ToggleMinesweeper(true) end},
- {'Wolf Solitaire',function(a) a.Games:ToggleSolitaire(true) end},
+
+local openingManager = false
+local function fitManager(frame, host)
+    frame:ClearAllPoints()
+    frame:SetPoint("TOPLEFT", host)
+    frame:SetScale(math.max(.1, math.min(1, host:GetWidth() / 540, host:GetHeight() / 595)))
+end
+
+local function unmountManager()
+    local frame = IronWolvesLootFrame
+    if not frame or not frame._iwlEmbedded then return end
+    frame:Hide()
+    frame._iwlEmbedded = nil
+    frame:SetParent(UIParent)
+    frame:ClearAllPoints()
+    frame:SetPoint("CENTER")
+    frame:SetScale(1)
+    frame:SetFrameStrata("DIALOG")
+    frame:SetMovable(true)
+    frame:SetScript("OnDragStart", frame.StartMoving)
+    frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
+    if frame._iwlBack then frame._iwlBack:Show() end
+    for _, child in ipairs({frame:GetChildren()}) do
+        if child._iwlClose then child:Show() end
+    end
+    table.insert(UISpecialFrames, frame:GetName())
+end
+
+local function lootManager(host)
+    openingManager = true
+    local ok, err = pcall(IWL.UI.Show, IWL.UI)
+    openingManager = false
+    if not ok then error(err) end
+    local frame = IronWolvesLootFrame
+    if not frame then return end
+    frame._iwlEmbedded = true
+    frame:SetParent(host)
+    fitManager(frame, host)
+    frame:SetFrameStrata(host:GetFrameStrata())
+    frame:SetFrameLevel(host:GetFrameLevel() + 1)
+    frame:SetMovable(false)
+    frame:SetScript("OnDragStart", nil)
+    frame:SetScript("OnDragStop", nil)
+    if frame._iwlBack then frame._iwlBack:Hide() end
+    for _, child in ipairs({frame:GetChildren()}) do
+        if child._iwlClose then child:Hide() end
+    end
+    for i = #UISpecialFrames, 1, -1 do
+        if UISpecialFrames[i] == frame:GetName() then table.remove(UISpecialFrames, i) end
+    end
+    host:SetScript("OnSizeChanged", function()
+        if frame._iwlEmbedded then fitManager(frame, host) end
+    end)
+    frame:Show()
+end
+
+local function build(actions)
+    return function(panel)
+        local page = W.Page(panel)
+        local view = {}
+        local children, buttons = {}, {}
+        local selected = 1
+        local function selectAction(index, argument)
+            local action = actions[index]
+            if not available(action) then return end
+            if action.launch then action.launch(); return end
+            if index ~= selected and actions[selected].manager then unmountManager() end
+            if children[selected] then children[selected].box:Hide() end
+            selected = index
+            local child = children[index]
+            if not child then
+                local box = action.manager and CreateFrame("Frame", nil, page.Body) or W.Box(page.Body)
+                box:SetAllPoints()
+                child = action.builder and action.builder(box) or {}
+                child.box = box
+                children[index] = child
+            end
+            child.box.character = IWL:Norm(argument)
+            child.box:Show()
+            if action.manager then lootManager(child.box) end
+            if child.OnShow then child:OnShow() end
+            view:Refresh()
+        end
+        for index, action in ipairs(actions) do
+            local target = index
+            local button = W.Button(page.Bar, action.label, function() selectAction(target) end, 92, {small = true})
+            page:Left(button, 3)
+            buttons[index] = button
+        end
+        function view:SelectIWL(index, argument) selectAction(index, argument) end
+        function view:OnShow()
+            local child = children[selected]
+            selectAction(selected, child and child.box.character)
+        end
+        function view:OnHide()
+            if actions[selected].manager then unmountManager() end
+        end
+        function view:Refresh()
+            for index, action in ipairs(actions) do
+                local button = buttons[index]
+                button:SetShown(available(action))
+                button:SetEnabled(index ~= selected)
+            end
+            local child = children[selected]
+            if not available(actions[selected]) then
+                if child then child.box:Hide() end
+                if selected ~= 1 and available(actions[1]) then selectAction(1) end
+                return
+            end
+            if child and child.box:IsVisible() and child.Refresh then child:Refresh() end
+        end
+        return view
+    end
+end
+
+ns.L.TAB_IWL_GAMES = "Games"
+ns.L.TAB_IWL_RAID = "Loot / Raid"
+UI.RegisterTab("iwlgames", 11, "TAB_IWL_GAMES", build({
+    {label = "Gem Blast scores", builder = Panels.Games},
+    {label = "Gem Blast", launch = function() IWL.Games:ToggleGemGame(true) end},
+    {label = "Iron Mines", launch = function() IWL.Games:ToggleMinesweeper(true) end},
+    {label = "Wolf Solitaire", launch = function() IWL.Games:ToggleSolitaire(true) end},
 }))
-UI.RegisterTab('iwlraid',12,'TAB_IWL_RAID',build('Loot / Raid','Iron Wolves loot rules, raid teams and attendance.',{
- {'Loot Manager',function(a) a.UI:Show() end,'loot_manage'},
- {'My item pity',function(a) a.UI:ShowPity() end},
- {'Loot history',function(a) a.UI:ShowHistory() end},
- {'Guild raid teams',function(a) a.GoW:Show('Teams') end},
- {'Guilds of WoW events',function(a) a.GoW:Show('Events') end},
- {'Record raid attendance',function(a) a.Management:Attendance('Raid') end,'activity_manage'},
- {'Attendance and diagnostics',function(a) a.Management:Show() end,'officer_dashboard'},
+UI.RegisterTab("iwlraid", 12, "TAB_IWL_RAID", build({
+    {label = "My Pity", builder = Panels.Pity},
+    {label = "My Loot History", builder = function(box) return Panels.History(box, false) end},
+    {label = "Guild Loot History", builder = function(box) return Panels.History(box, true) end, permission = "officer_dashboard"},
+    {label = "Raid Teams", builder = Panels.Teams},
+    {label = "Attendance", builder = Panels.Attendance},
+    {label = "Loot Manager", manager = true, permission = "loot_manage"},
 }))
-UI.RegisterTab('iwlpvp',13,'TAB_IWL_PVP',build('Guild PvP','World PvP and battleground statistics.',{{'PvP leaderboards',function(a) a.PvP:ShowUI() end}}))
-UI.RegisterTab('iwlrequests',14,'TAB_IWL_REQUESTS',build('Guild Requests','Ask guildmates for assistance.',{{'Open guild requests',function(a) a.GuildUI:OpenPage('Requests') end}}))
+
+local function open(tab, index, argument)
+    UI.Show()
+    UI.SelectTab(tab)
+    local view = UI.TabView(tab)
+    if view then view:SelectIWL(index, argument) end
+end
+
+local originalPity, originalHistory, originalManager = IWL.UI.ShowPity, IWL.UI.ShowHistory, IWL.UI.Show
+local originalToggle, originalGemLeaderboard = IWL.UI.Toggle, IWL.Games.ToggleGemLeaderboard
+function IWL.UI:ShowPity(name)
+    if not UI.IsShown() and not IWL:CanViewGuildLootHistory() then name = nil end
+    if not UI.IsShown() or not IWL:IsIronWolvesMember() then return originalPity(self, name) end
+    open("iwlraid", 1, name)
+end
+function IWL.UI:ShowHistory(guild)
+    if not UI.IsShown() or not IWL:IsIronWolvesMember() then return originalHistory(self, guild) end
+    open("iwlraid", guild and IWL:CanViewGuildLootHistory() and 3 or 2)
+end
+function IWL.UI:Show()
+    if openingManager then return originalManager(self) end
+    if not UI.IsShown() or not IWL:IsIronWolvesMember() or not IWL.Permissions:Can("loot_manage") then
+        unmountManager()
+        return originalManager(self)
+    end
+    open("iwlraid", 6)
+end
+function IWL.UI:Toggle()
+    if not UI.IsShown() or not IWL.Permissions:Can("loot_manage") then
+        unmountManager()
+        return originalToggle(self)
+    end
+    local frame = IronWolvesLootFrame
+    if frame and frame._iwlEmbedded and frame:IsVisible() then
+        local view = UI.TabView("iwlraid")
+        if view then view:SelectIWL(1) end
+    else
+        self:Show()
+    end
+end
+function IWL.Games:ToggleGemLeaderboard()
+    if not UI.IsShown() then return originalGemLeaderboard(self) end
+    open("iwlgames", 1)
+end
+function IWL.UI:RefreshCompanion()
+    local view = UI.TabView("iwlraid")
+    if view then view:Refresh() end
+end
+function IWL.Games:RefreshCompanion()
+    local view = UI.TabView("iwlgames")
+    if view then view:Refresh() end
+end

@@ -9,10 +9,21 @@ function IWL:GetPity(itemID, name)
 end
 
 -- Always clamps to 0..PITY_CAP. Every change is audited.
+function IWL:RecordLootRoll(itemID, name)
+    if not self:ValidItem(itemID) or not name then return end
+    self.db.rolledItems = self.db.rolledItems or {}
+    local items = self.db.rolledItems[name] or {}
+    items[itemID] = true
+    self.db.rolledItems[name] = items
+end
+
 function IWL:SetPity(itemID, name, value, reason, by)
     if not self:ValidItem(itemID) or not self:Norm(name) or type(value) ~= "number" or value ~= math.floor(value) then return nil, nil end
     name = self:Norm(name)
     value = math.max(0, math.min(C.PITY_CAP, value))
+    if reason == "sync (roll)" or (reason and reason:match("^roll ")) then
+        self:RecordLootRoll(itemID, name)
+    end
     local old = self:GetPity(itemID, name)
     if value == old then return old, value end
     local t = self.db.pity[itemID] or {}

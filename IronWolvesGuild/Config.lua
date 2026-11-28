@@ -1,5 +1,8 @@
 local ADDON, IWL = ...
 
+local getMetadata = C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
+IWL.Version = getMetadata and getMetadata(ADDON, "Version") or "0.8.4"
+
 -- Policy constants (from the Iron Wolves loot handbook).
 -- Changing these changes guild policy: get leadership approval first.
 IWL.Config = {

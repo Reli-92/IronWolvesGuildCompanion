@@ -1,7 +1,8 @@
 local _,IWL=...
 local M={};IWL.Management=M
 local function db()
- local d=IronWolvesGuildDB;d.management=d.management or {members={},history={},alts={},attendance={}};return d.management
+ local d=IronWolvesGuildDB;d.management=d.management or {}
+ local m=d.management;m.members=m.members or {};m.history=m.history or {};m.alts=m.alts or {};m.attendance=m.attendance or {};return m
 end
 function M:RefreshSoon()
  if self.refreshPending then return end;self.refreshPending=true
@@ -12,7 +13,6 @@ function M:Sync()
  if self.lastSync and time()-self.lastSync<60 then return end
  self.lastSync=time();IWL.GuildRoster:Request();IWL.Profiles:CaptureSnapshot();IWL.GuildPresence:Query(true)
  if IWL.Games then IWL.Games:Init();IWL.Games:GemSend('REQ') end
- if IWL.GuildRequests then IWL.GuildRequests:RequestSync() end
  for i,m in ipairs(IWL.GuildRoster.members) do
   if m.online and not IWL:IsOwnRosterCharacter(m.name) then
    local name=m.name;C_Timer.After(i*2,function() if IWL:IsIronWolvesMember() then IWL.ProfileSync:Request(name) end end)
@@ -64,13 +64,13 @@ function M:Render()
  if #lines==0 then add('No matching records available.') end
  output:SetText(table.concat(lines,'\n'));output:SetHeight(math.max(420,#lines*18))
 end
-function M:Show()
+function M:Show(which)
  if not IWL:RequireIronWolves() then return end
  if not frame then
   frame=CreateFrame('Frame','IronWolvesManagementFrame',UIParent,'BackdropTemplate');frame:SetSize(850,600);frame:SetPoint('CENTER');frame:SetFrameStrata('DIALOG');frame:SetMovable(true);frame:EnableMouse(true);frame:RegisterForDrag('LeftButton');frame:SetScript('OnDragStart',frame.StartMoving);frame:SetScript('OnDragStop',frame.StopMovingOrSizing)
   frame:SetBackdrop({bgFile='Interface\\Buttons\\WHITE8X8',edgeFile='Interface\\Tooltips\\UI-Tooltip-Border',edgeSize=12});frame:SetBackdropColor(.06,.045,.025,.98);frame:SetBackdropBorderColor(.75,.55,.2,1)
   local title=frame:CreateFontString(nil,'OVERLAY','GameFontNormalLarge');title:SetPoint('TOPLEFT',15,-15);title:SetText('IRON WOLVES | Guild Management')
-  local close=CreateFrame('Button',nil,frame,'UIPanelCloseButton');close:SetPoint('TOPRIGHT')
+  local close=CreateFrame('Button',nil,frame,'UIPanelCloseButton');close:SetPoint('TOPRIGHT');close._iwlClose=true
   for i,n in ipairs({'Diagnostics','Professions','Roster history','Activity','Raiding','Mains / Alts'}) do local name=n;button(frame,name,12+(i-1)*138,-45,134,function() mode=name;M:Render() end) end
   search=CreateFrame('EditBox',nil,frame,'InputBoxTemplate');search:SetSize(220,25);search:SetPoint('TOPLEFT',20,-80);search:SetAutoFocus(false);search:SetScript('OnTextChanged',function() M:Render() end);search:SetScript('OnEscapePressed',function(s)s:ClearFocus() end)
   button(frame,'Sync now',255,-80,100,function() M:Sync();M:Render() end)
@@ -83,7 +83,7 @@ function M:Show()
   output=child:CreateFontString(nil,'OVERLAY','GameFontHighlight');output:SetPoint('TOPLEFT');output:SetWidth(770);output:SetJustifyH('LEFT');output:SetJustifyV('TOP');output:SetWordWrap(true)
   hooksecurefunc(output,'SetHeight',function(_,h) child:SetHeight(h) end)
  end
- mode=mode or 'Diagnostics';frame:Show();self:Render()
+ mode=which or mode or 'Diagnostics';frame:Show();self:Render()
 end
 local f=CreateFrame('Frame');f:RegisterEvent('GUILD_ROSTER_UPDATE');f:RegisterEvent('PLAYER_EQUIPMENT_CHANGED');f:RegisterEvent('PLAYER_LOGIN')
 f:SetScript('OnEvent',function(_,event)

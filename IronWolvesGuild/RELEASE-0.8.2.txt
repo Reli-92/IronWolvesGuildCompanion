@@ -1,0 +1,2 @@
+0.8.2 - Unified interface test build
+Embeds existing PvP, requests, loot history, pity, GoW snapshots, attendance, loot manager and Gem Blast leaderboard in the GuildInterface tabs. Existing saved variables unchanged. Minigames and confirmation/export dialogs remain separate. Existing panels are scaled to fit, not fully redesigned. Lua syntax checked; in-game validation required.

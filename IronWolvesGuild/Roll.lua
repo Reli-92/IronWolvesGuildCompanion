@@ -418,6 +418,7 @@ function Roll:Confirm()
     local participants = {}
     for _, name in ipairs(S.order) do
         local p = S.participants[name]
+        if p.rolled1 and not p.guest then IWL:RecordLootRoll(S.itemID, name) end
         participants[#participants + 1] = { name = name, guest = p.guest, rolled = p.rolled1 or false }
     end
     local instanceName, instanceType, difficultyID, difficultyName, _, _, _, instanceID
