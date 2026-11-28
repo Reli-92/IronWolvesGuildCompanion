@@ -326,6 +326,7 @@ function IWL.events:ADDON_LOADED(name)
     if self.ProfileSync then self.ProfileSync:Init() end
     if self.GuildPresence then self.GuildPresence:Init() end
     self.RaidTeams:Init()
+    self.Bounties:Init()
     self.Roll:Resume()
     self:Print("Guild Companion v" .. self.Version .. " loaded. Type |cffffffff/iwl|r.")
 end
@@ -360,6 +361,7 @@ function IWL.events:CHAT_MSG_ADDON(prefix, msg, channel, sender)
     if self.GuildPresence then self.GuildPresence:OnMessage(prefix,msg,channel,sender) end
     self.Comms:OnMessage(prefix, msg, channel, sender)
     self.RaidTeams:OnMessage(prefix, msg, channel, sender)
+    self.Bounties:OnMessage(prefix, msg, channel, sender)
     if self.ProfileSync then self.ProfileSync:OnMessage(prefix,msg,channel,sender) end
 end
 

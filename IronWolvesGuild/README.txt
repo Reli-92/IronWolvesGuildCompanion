@@ -1,4 +1,4 @@
-Iron Wolves Guild Companion v0.8.4
+Iron Wolves Guild Companion v0.8.5
 
 IMPORTANT MIGRATION:
 1. Exit WoW Forever. Back up WTF/Account/<account>/SavedVariables/IronWolvesLoot.lua and .lua.bak.
@@ -17,6 +17,16 @@ Guild rank index 0,1,2 permissions inherited from tested v0.2.6.
 No direct website or Iron Herald synchronization.
 WoW Forever client testing is required. Do not use for live loot until tested.
 
+
+Version 0.8.5
+
+Hall of Fame > Bounties is a guild PvP board. Any guild member can post a bounty
+with a reward and optional zone. Target or mouse over an opposing-faction player
+once per session, then enter their name or use Use target. A bounty stays open
+for seven days. Members can submit a short claim note. The person who posted the
+bounty can approve a claim or cancel it.
+Rewards are delivered manually in game. Show history includes closed and expired
+bounties from the past 30 days. The board syncs with guildmates on this version.
 
 Version 0.8.4
 
