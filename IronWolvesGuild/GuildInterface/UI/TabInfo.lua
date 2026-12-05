@@ -399,8 +399,7 @@ local function Build(panel)
   end
 
   function view:OnShow()
-    local query = rawget(_G, "QueryGuildEventLog")
-    if query then pcall(query) end
+    ns.Roster.RequestEventLog()
     self.staged = {}
     local request = C_GuildInfo and C_GuildInfo.RequestPreferredPlaySettings
     if request then ns.Try(request) end

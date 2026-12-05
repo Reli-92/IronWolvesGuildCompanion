@@ -113,12 +113,27 @@ function Comms:BroadcastPity(itemID, name, value, why)
     self:Send(table.concat({ "P", itemID, clean(name), value, clean(why) }, "|"), "GUILD")
 end
 
-function Comms:BroadcastAward(rec, changes)
-    for _, c in ipairs(changes) do self:BroadcastPity(rec.itemID, c.name, c.value, "roll") end
-    self:Send(table.concat({
+function Comms:SendAward(rec, channel, target)
+    local fields = {
         "A", clean(rec.id), rec.time, rec.itemID, clean(rec.winner), clean(rec.category),
         rec.roll or 0, rec.pity or 0, rec.total or 0, clean(rec.confirmedBy),
-    }, "|"), "GUILD")
+    }
+    local legacy = table.concat(fields, "|")
+    if rec.instance then fields[11] = clean(rec.instance) end
+    local message = table.concat(fields, "|")
+    self:Send(#message <= 255 and message or legacy, channel, target)
+end
+
+function Comms:BroadcastAward(rec, changes)
+    for _, c in ipairs(changes) do self:BroadcastPity(rec.itemID, c.name, c.value, "roll") end
+    if rec.category == "Secondary" then
+        for _, participant in ipairs(rec.participants or {}) do
+            if participant.rolled and not participant.guest then
+                self:Send(("PR|%d|%s"):format(rec.itemID, clean(participant.name)), "GUILD")
+            end
+        end
+    end
+    self:SendAward(rec, "GUILD")
 end
 
 function Comms:BroadcastOfficers()
@@ -150,7 +165,7 @@ end
 -- is only accepted from guild leaders (names in Config.LEADERS).
 
 function Comms:OnRequest(rawSender, sender)
-    if not IWL:CanManageEligibility(IWL:Me()) then return end
+    if not IWL:CanManageEligibility(IWL:Me()) or not IWL:IsGuildMemberName(sender) then return end
     local now = time()
     if lastRequest[sender] and now - lastRequest[sender] < 60 then return end
     lastRequest[sender] = now
@@ -159,6 +174,16 @@ function Comms:OnRequest(rawSender, sender)
         for itemID, t in pairs(IWL.db.pity) do
             if t[sender] then
                 Comms:Send(table.concat({ "P", itemID, sender, t[sender], "sync" }, "|"), "WHISPER", rawSender)
+            end
+        end
+        local guild = IWL.Permissions:IsOfficerIndex(IWL:GuildRankIndex(sender))
+        local count = 0
+        for index = #IWL.db.history, 1, -1 do
+            local record = IWL.db.history[index]
+            if record.id and IWL:ValidItem(record.itemID) and (guild or IWL:Norm(record.winner) == sender) then
+                Comms:SendAward(record, "WHISPER", rawSender)
+                count = count + 1
+                if count >= 100 then break end
             end
         end
         if IWL:GuildRankIndex(IWL:Me()) == 0 then
@@ -175,7 +200,7 @@ function Comms:OnMessage(prefix, msg, channel, rawSender)
     if prefix ~= C.PREFIX or type(msg) ~= "string" then return end
     local sender = IWL:Norm(rawSender)
     if not sender or sameCharacter(sender, IWL:Me()) then return end
-    local op, a, b, c, d, e, f, g, h, i = strsplit("|", msg)
+    local op, a, b, c, d, e, f, g, h, i, j = strsplit("|", msg)
 
     if op == "LQ" then
         if not IWL:IsIronWolvesMember() then return end
@@ -302,16 +327,34 @@ function Comms:OnMessage(prefix, msg, channel, rawSender)
         -- Members keep only their own balances; officers keep everyone's.
         if name == IWL:Me() or IWL:CanManageEligibility(IWL:Me()) then
             IWL:SetPity(itemID, name, value, "sync (" .. clean(d) .. ")", sender)
+            if d == "roll" then IWL.UI:Refresh() end
+        end
+    elseif op == "PR" then
+        if channel ~= "GUILD" or not IWL:CanManageEligibility(sender) then return end
+        local name = IWL:Norm(b)
+        if name == IWL:Me() then
+            IWL:RecordLootRoll(tonumber(a), name)
+            IWL.UI:Refresh()
         end
     elseif op == "A" then
-        if not IWL:CanManageEligibility(sender) then return end
-        local id = a
-        for _, h2 in ipairs(IWL.db.history) do
-            if h2.id == id then return end
+        if channel ~= "GUILD" and channel ~= "WHISPER" then return end
+        if not IWL:IsIronWolvesMember() or not IWL:CanManageEligibility(sender) then return end
+        local itemID, winner = tonumber(c), IWL:Norm(d)
+        if not a or a == "" or not IWL:ValidItem(itemID) or not winner then return end
+        if not IWL:CanViewGuildLootHistory() and winner ~= IWL:Me() then return end
+        IWL:RecordLootRoll(itemID, winner)
+        for _, record in ipairs(IWL.db.history) do
+            if record.id == a then
+                if not record.instance and j and j ~= "" then record.instance = j end
+                IWL.UI:Refresh()
+                return
+            end
         end
         table.insert(IWL.db.history, {
-            id = id, time = tonumber(b) or time(), itemID = tonumber(c), winner = d, category = e,
-            roll = tonumber(f), pity = tonumber(g), total = tonumber(h), confirmedBy = i, synced = true,
+            id = a, time = tonumber(b) or time(), itemID = itemID, winner = d, category = e,
+            roll = tonumber(f), pity = tonumber(g), total = tonumber(h), confirmedBy = i,
+            instance = j ~= "" and j or nil, synced = true,
         })
+        IWL.UI:Refresh()
     end
 end

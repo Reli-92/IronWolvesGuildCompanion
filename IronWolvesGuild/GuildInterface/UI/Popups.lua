@@ -501,8 +501,8 @@ function UI.MemberTooltip(owner, m, hint)
   local facts = {}
   local since = ns.Roster.TenureText(m, true)
   if since then facts[#facts + 1] = { L.MEMBER_SINCE, since } end
-  local guildy = UI.GuildyVersionText and UI.GuildyVersionText(m)
-  if guildy then facts[#facts + 1] = { L.COL_GUILDY, guildy } end
+  local companion = UI.CompanionVersionText and UI.CompanionVersionText(m)
+  if companion then facts[#facts + 1] = { L.COL_GUILDY, companion } end
   if m.note and m.note ~= "" then facts[#facts + 1] = { L.NOTE, m.note } end
   if m.officerNote and m.officerNote ~= "" and ns.Roster.Can().viewOfficer then
     facts[#facts + 1] = { L.OFFICER_NOTE, m.officerNote }

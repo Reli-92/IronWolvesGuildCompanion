@@ -4,7 +4,7 @@ local UI = {}
 IWL.UI = UI
 
 local COLS, ROWS, BW, BH = 3, 7, 150, 20
-local frame, pityFrame
+local frame, pityFrame, historyFrame, exportFrame
 
 local function SetBackdrop(f)
     -- Black iron panel, gold border. No dependencies on BackdropTemplateMixin.
@@ -137,11 +137,11 @@ function UI:Create()
     crest:SetSize(42,42);crest:SetPoint("TOPLEFT",12,-10)
 
     local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
-    close:SetPoint("TOPRIGHT", -6, -6)
+    close:SetPoint("TOPRIGHT", -6, -6); close._iwlClose=true
 
     frame.version = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     frame.version:SetPoint("BOTTOMRIGHT", -10, 7)
-    frame.version:SetText("v0.5.1")
+    frame.version:SetText("v" .. IWL.Version)
     frame.queueText = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     frame.queueText:SetPoint("TOPLEFT", 26, -326)
     frame.queueText:SetWidth(488)
@@ -197,7 +197,7 @@ function UI:Create()
 
     frame.btnPity = MakeButton(frame, "My Item Pity", 120, function() UI:ShowPity() end)
     frame.btnRoll = MakeButton(frame, "Roll 1-100", 120, function() if RandomRoll then RandomRoll(1,100) end end)
-    frame.btnHistory = MakeButton(frame, "Recent Awards", 120, function() UI:ShowHistory() end)
+    frame.btnHistory = MakeButton(frame, "Recent Awards", 120, function() UI:ShowHistory(true) end)
     frame.btnCouncil = MakeButton(frame, "Loot Council", 120, function() UI:ShowCouncil() end)
     frame.btnCouncil:SetPoint("BOTTOMLEFT", 26, 112)
     frame.btnHelp = MakeButton(frame, "Help", 120, function() IWL:Print("Use /iwl help for all commands.") end)
@@ -239,7 +239,7 @@ function UI:ShowCouncil()
         title:SetPoint("TOP", 0, -18)
         title:SetText("Loot Council")
         local close = CreateFrame("Button", nil, councilFrame, "UIPanelCloseButton")
-        close:SetPoint("TOPRIGHT", -6, -6)
+        close:SetPoint("TOPRIGHT", -6, -6); close._iwlClose=true
         councilFrame.note = councilFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         councilFrame.note:SetPoint("TOPLEFT", 18, -48)
         councilFrame.note:SetWidth(320)
@@ -338,6 +338,8 @@ end
 function UI:Refresh()
     self:RefreshCouncil()
     if pityFrame and pityFrame:IsShown() then self:RefreshPity() end
+    if historyFrame and historyFrame:IsVisible() then self:RefreshHistory() end
+    if self.RefreshCompanion then self:RefreshCompanion() end
     if not frame or not frame:IsShown() then return end
     local S = IWL.Roll:Get()
     if S and S.master==IWL:Me() then IWL.Roll:CheckInterestDeadline() end
@@ -442,29 +444,39 @@ end
 
 -- WoW addons cannot write arbitrary CSV files to the operating system.
 -- Export is a selectable text box; copy to a .csv file outside the game.
-local historyFrame, historyFilter, exportFrame
 local function CSVField(value)
     local v = tostring(value == nil and "" or value)
     v = v:gsub("[\r\n]", " "):gsub('"', '""')
     return '"' .. v .. '"'
 end
 
-function IWL:HistoryCSV()
+function IWL:CanViewGuildLootHistory()
+    return self:IsIronWolvesMember() and self.Permissions:Can("officer_dashboard")
+end
+
+function IWL:CanViewLootAward(record, guild)
+    return (guild and self:CanViewGuildLootHistory())
+        or (self:IsIronWolvesMember() and record.winner and self:Norm(record.winner) == self:Me())
+end
+
+function IWL:HistoryCSV(guild)
     local lines = {'"Date","Instance","Instance Type","Difficulty","Instance ID","Item ID","Item","Winner","Category","Roll","Pity","Total","Confirmed By","Session ID"'}
     for _, r in ipairs(self.db.history or {}) do
-        local row = {
-            date("%Y-%m-%d %H:%M:%S", r.time or time()), r.instance or "Unknown (legacy)",
-            r.instanceType or "", r.difficulty or "", r.instanceID or "",
-            r.itemID or "", (r.itemLink or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""),
-            r.winner, r.category, r.roll, r.pity, r.total, r.confirmedBy, r.id,
-        }
-        for i = 1, 14 do row[i] = CSVField(row[i]) end
-        lines[#lines+1] = table.concat(row, ",")
+        if self:CanViewLootAward(r, guild) then
+            local row = {
+                date("%Y-%m-%d %H:%M:%S", r.time or time()), r.instance or "Unknown (legacy)",
+                r.instanceType or "", r.difficulty or "", r.instanceID or "",
+                r.itemID or "", (r.itemLink or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""),
+                r.winner, r.category, r.roll, r.pity, r.total, r.confirmedBy, r.id,
+            }
+            for i = 1, 14 do row[i] = CSVField(row[i]) end
+            lines[#lines+1] = table.concat(row, ",")
+        end
     end
     return table.concat(lines, "\n")
 end
 
-function UI:ShowExport()
+function UI:ShowExport(guild)
     if not exportFrame then
         exportFrame = CreateFrame("Frame", "IronWolvesLootExportFrame", UIParent, (BackdropTemplateMixin and "BackdropTemplate" or nil))
         exportFrame:SetSize(650, 410)
@@ -476,10 +488,10 @@ function UI:ShowExport()
         title:SetPoint("TOP", 0, -18)
         title:SetText("Loot History - CSV Export")
         local close = CreateFrame("Button", nil, exportFrame, "UIPanelCloseButton")
-        close:SetPoint("TOPRIGHT", -5, -5)
+        close:SetPoint("TOPRIGHT", -5, -5); close._iwlClose=true
         local note = exportFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         note:SetPoint("TOPLEFT", 20, -47)
-        note:SetText("Ctrl+A, Ctrl+C; paste into a text editor and save as loot-history.csv. Export contains all locally saved awards.")
+        note:SetText("Ctrl+A, Ctrl+C; paste into a text editor and save as loot-history.csv. Export includes saved awards from the selected scope.")
         note:SetWidth(605)
         note:SetJustifyH("LEFT")
         local scroll = CreateFrame("ScrollFrame", "IronWolvesLootCSVScroll", exportFrame, "UIPanelScrollFrameTemplate")
@@ -495,13 +507,13 @@ function UI:ShowExport()
         exportFrame.edit = edit
         tinsert(UISpecialFrames, "IronWolvesLootExportFrame")
     end
-    exportFrame.edit:SetText(IWL:HistoryCSV())
+    exportFrame.edit:SetText(IWL:HistoryCSV(guild))
     exportFrame.edit:HighlightText()
     exportFrame:Show();if IWL.WindowFocus then IWL.WindowFocus:Register(exportFrame);IWL.WindowFocus:Raise(exportFrame) end
     exportFrame.edit:SetFocus()
 end
 
-function UI:ShowHistory()
+function UI:ShowHistory(guild)
     if not historyFrame then
         historyFrame = CreateFrame("Frame", "IronWolvesLootHistoryFrame", UIParent, (BackdropTemplateMixin and "BackdropTemplate" or nil))
         historyFrame:SetSize(580, 500)
@@ -517,14 +529,14 @@ function UI:ShowHistory()
         title:SetPoint("TOP", 0, -18)
         title:SetText("Iron Wolves - Loot History")
         local close = CreateFrame("Button", nil, historyFrame, "UIPanelCloseButton")
-        close:SetPoint("TOPRIGHT", -5, -5)
+        close:SetPoint("TOPRIGHT", -5, -5); close._iwlClose=true
         historyFrame.filter = CreateFrame("EditBox", nil, historyFrame, "InputBoxTemplate")
         historyFrame.filter:SetSize(265, 24)
         historyFrame.filter:SetPoint("TOPLEFT", 30, -52)
         historyFrame.filter:SetAutoFocus(false)
         historyFrame.filter:SetScript("OnTextChanged", function() UI:RefreshHistory() end)
         historyFrame.filter:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
-        MakeButton(historyFrame, "Export CSV", 125, function() UI:ShowExport() end):SetPoint("TOPRIGHT", -32, -53)
+        MakeButton(historyFrame, "Export CSV", 125, function() UI:ShowExport(historyFrame.guild) end):SetPoint("TOPRIGHT", -32, -53)
         local scroll = CreateFrame("ScrollFrame", "IronWolvesLootHistoryScroll", historyFrame, "UIPanelScrollFrameTemplate")
         scroll:SetPoint("TOPLEFT", 25, -100)
         scroll:SetPoint("BOTTOMRIGHT", -43, 22)
@@ -541,6 +553,7 @@ function UI:ShowHistory()
         historyFrame.holder = holder
         tinsert(UISpecialFrames, "IronWolvesLootHistoryFrame")
     end
+    historyFrame.guild = guild and IWL:CanViewGuildLootHistory()
     historyFrame:Show();if IWL.WindowFocus then IWL.WindowFocus:Register(historyFrame);IWL.WindowFocus:Raise(historyFrame) end
     self:RefreshHistory()
 end
@@ -551,7 +564,7 @@ function UI:RefreshHistory()
     local groups, keys = {}, {}
     for _, r in ipairs(IWL.db.history or {}) do
         local name = r.instance or "Unknown (legacy)"
-        if filter == "" or name:lower():find(filter, 1, true) then
+        if IWL:CanViewLootAward(r, historyFrame.guild) and (filter == "" or (name .. " " .. tostring(r.itemLink or IWL:ItemDisplay(r.itemID)) .. " " .. tostring(r.winner or "")):lower():find(filter, 1, true)) then
             if not groups[name] then groups[name] = {}; keys[#keys+1] = name end
             groups[name][#groups[name]+1] = r
         end
@@ -589,7 +602,7 @@ function UI:ShowPity(name)
         pityFrame.title = pityFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
         pityFrame.title:SetPoint("TOP", 0, -18)
         local close = CreateFrame("Button", nil, pityFrame, "UIPanelCloseButton")
-        close:SetPoint("TOPRIGHT", -6, -6)
+        close:SetPoint("TOPRIGHT", -6, -6); close._iwlClose=true
         pityFrame.body = pityFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
         pityFrame.body:SetPoint("TOPLEFT", 26, -50)
         pityFrame.body:SetWidth(330)
@@ -642,9 +655,7 @@ function UI:RefreshPity()
 end
 
 
--- Blizzard-style minimap launcher and optional instance-entry invitation.
--- Uses built-in textures and APIs; no external minimap library required.
-local minimapButton
+-- Optional instance-entry invitation.
 local promptFrame
 local lastInstanceKey
 local pendingInstanceKey
@@ -655,57 +666,6 @@ local function InstanceKey()
     if not inside or (kind ~= "party" and kind ~= "raid") then return nil end
     local name, _, _, _, _, _, _, instanceID = GetInstanceInfo()
     return tostring(instanceID or name or kind) .. ":" .. kind, kind, name
-end
-
-local function PositionMinimapButton()
-    if not minimapButton or not Minimap then return end
-    local angle = math.rad(IWL.db.minimapAngle or 225)
-    minimapButton:ClearAllPoints()
-    minimapButton:SetPoint("CENTER", Minimap, "CENTER", math.cos(angle) * 80, math.sin(angle) * 80)
-end
-
-function UI:InitMinimap()
-    if minimapButton or not Minimap or not IWL.db then return end
-    minimapButton = CreateFrame("Button", "IronWolvesLootMinimapButton", Minimap)
-    minimapButton:SetSize(32, 32)
-    minimapButton:SetFrameStrata("MEDIUM")
-    minimapButton:SetFrameLevel(Minimap:GetFrameLevel() + 8)
-    minimapButton:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    minimapButton:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
-    local border = minimapButton:CreateTexture(nil, "OVERLAY")
-    border:SetSize(53, 53)
-    border:SetPoint("TOPLEFT")
-    border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
-    local icon = minimapButton:CreateTexture(nil, "ARTWORK")
-    icon:SetSize(20, 20)
-    icon:SetPoint("CENTER", 0, 1)
-    icon:SetTexture("Interface\\AddOns\\IronWolvesGuild\\Textures\\IronWolvesGoldCrest.tga")
-    icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    minimapButton:RegisterForDrag("LeftButton")
-    minimapButton:SetScript("OnDragStart", function(self) self.dragging = true end)
-    minimapButton:SetScript("OnDragStop", function(self) self.dragging = false end)
-    minimapButton:SetScript("OnUpdate", function(self)
-        if not self.dragging or not GetCursorPosition then return end
-        local x, y = GetCursorPosition()
-        local scale = Minimap:GetEffectiveScale()
-        local cx, cy = Minimap:GetCenter()
-        local dx, dy = x / scale - cx, y / scale - cy
-        IWL.db.minimapAngle = math.deg(math.atan2 and math.atan2(dy, dx) or math.atan(dy / (dx == 0 and 0.00001 or dx)))
-        PositionMinimapButton()
-    end)
-    minimapButton:SetScript("OnClick", function(_, button)
-        if button == "RightButton" then UI:ShowPity() else IWL.GuildUI:Show() end
-    end)
-    minimapButton:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-        GameTooltip:AddLine("Iron Wolves Guild Companion", 1, 0.82, 0)
-        GameTooltip:AddLine("Left-click: Open Guild Companion", 1, 1, 1)
-        GameTooltip:AddLine("Right-click: View Loot Pity", 1, 1, 1)
-        GameTooltip:AddLine("Drag: Move button", 1, 1, 1)
-        GameTooltip:Show()
-    end)
-    minimapButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    PositionMinimapButton()
 end
 
 local function MakeInstancePrompt()
@@ -737,7 +697,7 @@ local function MakeInstancePrompt()
     local no = MakeButton(promptFrame, "Not Now", 125, function() promptFrame:Hide() end)
     no:SetPoint("BOTTOMRIGHT", -55, 18)
     local close = CreateFrame("Button", nil, promptFrame, "UIPanelCloseButton")
-    close:SetPoint("TOPRIGHT", -5, -5)
+    close:SetPoint("TOPRIGHT", -5, -5); close._iwlClose=true
     return promptFrame
 end
 

@@ -11,9 +11,9 @@ local HELP = {
     "/iwl drop <number> prepare officer roll for observed item",
     "/iwl lootdiag      open live loot diagnostic window",
     "/iwl dashboard     open in-game loot dashboard",
-    "/iwl history [n]   recent confirmed awards",
-    "/iwl historyui     awards grouped by dungeon/raid",
-    "/iwl export        copy CSV history to a local file",
+    "/iwl history [n]   recent personal awards",
+    "/iwl historyui     open personal award history",
+    "/iwl export        copy personal awards as CSV",
     "|cffffff00Officers:|r",
     "/iwl start [item] [primary|offspec|secondary]",
     "/iwl rarity all|uncommon|rare|epic|legendary  (officers)",
@@ -23,6 +23,7 @@ local HELP = {
     "/iwl pity set <name> <itemID> <value> <reason>",
     "/iwl forfeit <name> [reason]",
     "/iwl guest add|remove <name>   mark a non-guild guest (no pity)",
+    "/iwl history guild [n] | historyui guild | export guild",
     "/iwl audit [n]",
     "|cffffff00Leadership:|r",
     "/iwl officers set <names...>  |  /iwl officers list",
@@ -99,20 +100,26 @@ local function Handler(msg)
         end
 
     elseif cmd == "historyui" then
-        IWL.UI:ShowHistory()
+        IWL.UI:ShowHistory(words[2] == "guild")
 
     elseif cmd == "export" then
-        IWL.UI:ShowExport()
+        IWL.UI:ShowExport(words[2] == "guild")
 
     elseif cmd == "history" then
-        local n = tonumber(words[2]) or 10
-        local h = IWL.db.history
-        if #h == 0 then IWL:Print("No confirmed awards yet.") end
-        for i = math.max(1, #h - n + 1), #h do
-            local r = h[i]
-            IWL:Print(("%s  %s -> %s  (%s%s)"):format(date("%m/%d %H:%M", r.time), r.itemLink or IWL:ItemDisplay(r.itemID),
-                r.winner, r.category or "?", r.total and (", total " .. r.total) or ""))
+        local guild = words[2] == "guild"
+        local limit = math.max(1, tonumber(words[guild and 3 or 2]) or 10)
+        local shown = 0
+        for index = #IWL.db.history, 1, -1 do
+            local r = IWL.db.history[index]
+            if IWL:CanViewLootAward(r, guild) then
+                IWL:Print(("%s  %s -> %s  (%s%s)"):format(date("%m/%d %H:%M", r.time or time()),
+                    r.itemLink or IWL:ItemDisplay(r.itemID), r.winner or "?", r.category or "?",
+                    r.total and (", total " .. r.total) or ""))
+                shown = shown + 1
+                if shown >= limit then break end
+            end
         end
+        if shown == 0 then IWL:Print("No confirmed awards in this history.") end
 
     elseif cmd == "audit" then
         if not IWL:RequireOfficer() then return end

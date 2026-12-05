@@ -88,7 +88,7 @@ function S:Render()
  elseif mode=='Bank' then
   search:Hide();add('Guild bank data is not yet integrated. No balance or transaction history is available.');add('Use Blizzard’s guild bank at a banker for authoritative data.')
  elseif mode=='Hall of Fame' then
-  add('|cffffcc66Shared equipment profiles|r');for _,m in ipairs(members) do local p=profile(m);if p and p.equipment and match(m.name) then local n=0;for _ in pairs(p.equipment) do n=n+1 end;add(clean(m.name)..'  •  Level '..m.level..'  •  '..n..' shared equipment slots') end end;add('');add('Game and PvP rankings remain in their dedicated tabs.')
+  add('|cffffcc66Shared equipment profiles|r');for _,m in ipairs(members) do local p=profile(m);if p and p.equipment and match(m.name) then local n=0;for _ in pairs(p.equipment) do n=n+1 end;add(clean(m.name)..'  •  Level '..m.level..'  •  '..n..' shared equipment slots') end end;add('');add('Find game scores in Games and PvP stats in Hall of Fame.')
  end
  if #lines==0 then add('No records available.') end
  body:SetText(table.concat(lines,'\n'));self.child:SetHeight(math.max(500,(body:GetStringHeight() or 0)+20));if mode=='Chat' then scroll:SetVerticalScroll(scroll:GetVerticalScrollRange()) end

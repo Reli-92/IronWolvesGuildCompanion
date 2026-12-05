@@ -984,7 +984,7 @@ local function Build()
     local values = {
       since = ns.Roster.TenureText(m, true),
       last = not m.online and ns.Roster.LastOnlineText(m) or nil,
-      guildy = UI.GuildyVersionText and UI.GuildyVersionText(m) or nil,
+      guildy = UI.CompanionVersionText and UI.CompanionVersionText(m) or nil,
       pvp = pvpRank and (pvpRank == 0 and UI.PvpRankTitle(0)
         or L.FAME_PVP_RANK_VALUE:format(pvpRank, UI.PvpRankTitle(pvpRank, ns.Names.Same(m.name or "", ns.PlayerName())))) or nil,
     }

@@ -49,13 +49,8 @@ function R:Request()
     self.pendingRequest = false
     if self.lastRequest and time()-self.lastRequest<60 then return end
     self.lastRequest=time()
-    if GuildRoster and IsInGuild and IsInGuild() then
-        local ok = pcall(GuildRoster)
-        if not ok then
-            -- A failed request must not stop the Companion UI from rendering.
-            -- Do not repeatedly retry a protected API during the same refresh.
-        end
-    end
+    local roster = IWL.GuildInterface and IWL.GuildInterface.Roster
+    if roster then roster.Request(true, true) end
     self:Refresh()
 end
 function R:Counts()

@@ -114,8 +114,7 @@ local GETTERS = {
   rank = function(m) return tonumber(m.rankIndex) or 99 end,
   class = function(m) return m.classFile or "" end,
   lastOnline = LastOnlineValue,
-  -- Guildy users first (set by the members tab: version, "" for an old Guildy), then by version text
-  guildy = function(m) return m.guildy and ("1" .. m.guildy) or "0" end,
+  guildy = function(m) return m.companionVersion or "0.0.0" end,
   -- set by the members tab: the average item level
   ilvl = function(m) return m.ilvl or 0 end,
   -- set by the members tab: the activity score of the member's player, none below every score
@@ -155,7 +154,10 @@ function Search.SortMembers(list, field, desc)
   end
   table.sort(list, function(a, b)
     local x, y = value[a], value[b]
-    if x ~= y then
+    if field == "guildy" then
+      local cmp = ns.Protocol.CompareVersions(x, y) or 0
+      if cmp ~= 0 then return (desc and cmp > 0) or (not desc and cmp < 0) end
+    elseif x ~= y then
       if desc then return x > y end
       return x < y
     end

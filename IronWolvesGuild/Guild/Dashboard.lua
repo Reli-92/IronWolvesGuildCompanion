@@ -16,14 +16,14 @@ end
 IWL.GuildUI = G
 local frame, tabs, content, rows, heading, detail, subtitle
 local active="Chat"
-local names={"Chat","Roster","Events","Overview","Professions","Bank","Hall of Fame","Info & Log","Ranks","Blacklist","Dashboard","Officer","PvP","Games","Teams","Requests","Settings"}
+local names={"Chat","Roster","Events","Overview","Professions","Bank","Hall of Fame","Info & Log","Ranks","Blacklist","Dashboard","Officer","Games","Settings"}
 local shellPages={Chat=true,Overview=true,Professions=true,Bank=true,["Hall of Fame"]=true,["Info & Log"]=true,Ranks=true,Blacklist=true}
 local selected=nil
-local bagToggle, professionAutoToggle, professionShareToggle, professionRefreshButton, professionStatus
+local professionAutoToggle, professionShareToggle, professionRefreshButton, professionStatus
 local settingsControls, settingsSearch, settingsCategoryButtons, settingsDescription, settingsHeadings, settingsSearchLabel
 local priorityButton, raiseButton, priorityHelp, raiseHelp
 local settingsCategory="All"
-local settingsCategories={"All","Professions","Minimap & Interface","Window"}
+local settingsCategories={"All","Professions","Window"}
 local dashboardBioEdit, dashboardBioMessage, dashboardBioCard, dashboardRefreshButton
 local dashboardProfessionText
 -- Keep typing in edit boxes from triggering gameplay bindings.
@@ -100,7 +100,7 @@ function G:Create()
     updateLabel:SetPoint("TOPRIGHT",-65,-40)
     updateLabel:SetWidth(370);updateLabel:SetJustifyH("RIGHT")
     updateLabel:SetTextColor(1,.76,.36)
-    updateLabel:SetText(IWL.GuildPresence and IWL.GuildPresence:UpdateStatus() or "Installed: v0.8.1")
+    updateLabel:SetText(IWL.GuildPresence and IWL.GuildPresence:UpdateStatus() or ("Installed: v"..IWL.Version))
     G.updateLabel=updateLabel
     local manage=button(frame,"Management",110,function() if IWL.Management then IWL.Management:Show() end end)
     manage:SetPoint("TOPRIGHT",-65,-12)
@@ -260,8 +260,6 @@ function G:Create()
     loot:SetPoint("TOPLEFT",5,-100);G.loot=loot
     local pity=button(content,"My Item Pity",130,function()IWL.UI:ShowPity()end)
     pity:SetPoint("TOPLEFT",195,-100);G.pity=pity
-    local pvp=button(content,"Open PvP Leaderboards",185,function()IWL.PvP:ShowUI()end)
-    pvp:SetPoint("TOPLEFT",5,-135);G.pvp=pvp
     local gamesLeaderboard=button(content,"Gem Blast Leaderboard",205,function() if IWL.Games then IWL.Games:ToggleGemLeaderboard() end end)
     gamesLeaderboard:SetPoint("TOPLEFT",5,-245);G.gamesLeaderboard=gamesLeaderboard
     G.gameButtons={}
@@ -273,35 +271,8 @@ function G:Create()
       local b=button(content,game[1],185,game[2]);b:SetPoint("TOPLEFT",5+(i-1)*200,-155)
       G.gameButtons[#G.gameButtons+1]=b
     end
-    local gowEvents=button(content,"Open Guild Events",185,function()if IWL.GoW then IWL.GoW:Show("Events") end end)
-    gowEvents:SetPoint("TOPLEFT",5,-100);G.gowEvents=gowEvents
-    local gowTeams=button(content,"Open Guild Teams",185,function()if IWL.GoW then IWL.GoW:Show("Teams") end end)
-    gowTeams:SetPoint("TOPLEFT",5,-100);G.gowTeams=gowTeams
-    local history=button(content,"Loot History",130,function()if IWL.UI.ShowHistory then IWL.UI:ShowHistory() else IWL.UI:Show() end end)
+    local history=button(content,"Loot History",130,function()if IWL.UI.ShowHistory then IWL.UI:ShowHistory(true) else IWL.UI:Show() end end)
     history:SetPoint("TOPLEFT",335,-100);G.history=history
-    local bagSlider, bagSliderLabel
-    bagToggle=button(content,'',310,function()
-        if IWL.MinimapBag then IWL.MinimapBag:SetEnabled(not (IronWolvesGuildDB and IronWolvesGuildDB.minimapBagEnabled));G:Refresh() end
-    end)
-    bagToggle:SetPoint('TOPLEFT',5,-125)
-    bagSliderLabel=content:CreateFontString(nil,'OVERLAY','GameFontNormal')
-    bagSliderLabel:SetPoint('TOPLEFT',10,-178)
-    bagSliderLabel:SetTextColor(0.91,0.69,0.28)
-    bagSlider=CreateFrame('Slider','IronWolvesMinimapBagOpacitySlider',content,'OptionsSliderTemplate')
-    bagSlider:SetPoint('TOPLEFT',20,-210)
-    bagSlider:SetWidth(260)
-    bagSlider:SetMinMaxValues(0,80)
-    bagSlider:SetValueStep(5)
-    if bagSlider.SetObeyStepOnDrag then bagSlider:SetObeyStepOnDrag(true) end
-    local low=_G[bagSlider:GetName()..'Low'];if low then low:SetText('0%') end
-    local high=_G[bagSlider:GetName()..'High'];if high then high:SetText('80%') end
-    local label=_G[bagSlider:GetName()..'Text'];if label then label:SetText('') end
-    bagSlider:SetScript('OnValueChanged',function(_,value)
-        local percent=math.floor(value/5+0.5)*5
-        bagSliderLabel:SetText('Tray background opacity: '..percent..'%')
-        if IWL.MinimapBag then IWL.MinimapBag:SetOpacity(percent/100) end
-    end)
-    G.bagSlider=bagSlider;G.bagSliderLabel=bagSliderLabel
     -- Settings are searchable and grouped; manual refresh lives on the Dashboard.
     settingsControls={}
     local function settingsLine(x,y,w,text,color)
@@ -328,8 +299,7 @@ function G:Create()
     end
     settingsHeadings={
         professions=settingsLine(10,-199,850,"PROFESSIONS",{1,.77,.35}),
-        minimap=settingsLine(10,-370,850,"MINIMAP & INTERFACE",{1,.77,.35}),
-        window=settingsLine(10,-515,850,"WINDOW PRIORITY",{1,.77,.35})
+        window=settingsLine(10,-370,850,"WINDOW PRIORITY",{1,.77,.35})
     }
     priorityButton=button(content,"",330,function()
         IronWolvesGuildDB=IronWolvesGuildDB or {}
@@ -338,15 +308,15 @@ function G:Create()
         if IWL.WindowFocus then IWL.WindowFocus:Raise(frame) end
         G:Refresh()
     end)
-    priorityButton:SetPoint("TOPLEFT",15,-543)
+    priorityButton:SetPoint("TOPLEFT",15,-398)
     raiseButton=button(content,"",330,function()
         IronWolvesGuildDB=IronWolvesGuildDB or {}
         IronWolvesGuildDB.raiseOnClick=not (IronWolvesGuildDB.raiseOnClick~=false)
         G:Refresh()
     end)
-    raiseButton:SetPoint("TOPLEFT",15,-579)
-    priorityHelp=settingsLine(355,-548,530,"Window layer: Normal / High / Always on Top. High is recommended.")
-    raiseHelp=settingsLine(355,-584,530,"Raise Companion when clicked; opening it always brings it forward.")
+    raiseButton:SetPoint("TOPLEFT",15,-434)
+    priorityHelp=settingsLine(355,-403,530,"Window layer: Normal / High / Always on Top. High is recommended.")
+    raiseHelp=settingsLine(355,-439,530,"Raise Companion when clicked; opening it always brings it forward.")
     settingsControls[#settingsControls+1]=priorityButton
     settingsControls[#settingsControls+1]=raiseButton
     professionAutoToggle=button(content,"",330,function()
@@ -368,17 +338,8 @@ function G:Create()
     local autoDesc=settingsLine(365,-230,625,"Read your own professions automatically, at most once per hour while logged in.")
     local shareDesc=settingsLine(365,-297,625,"Allow future guild profile sharing. No data is broadcast in this beta.")
     settingsDescription={auto=autoDesc,share=shareDesc}
-    bagToggle:ClearAllPoints();bagToggle:SetPoint("TOPLEFT",15,-399)
-    G.bagSlider:ClearAllPoints();G.bagSlider:SetPoint("TOPLEFT",25,-494)
-    G.bagSliderLabel:ClearAllPoints();G.bagSliderLabel:SetPoint("TOPLEFT",15,-469)
-    local bagDesc=settingsLine(365,-403,625,"Collect compatible minimap buttons into one expandable bag.")
-    local opacityDesc=settingsLine(365,-476,625,"Change the tray background opacity without dimming addon icons.")
-    settingsDescription.bag=bagDesc;settingsDescription.opacity=opacityDesc
     settingsControls[#settingsControls+1]=professionAutoToggle
     settingsControls[#settingsControls+1]=professionShareToggle
-    settingsControls[#settingsControls+1]=bagToggle
-    settingsControls[#settingsControls+1]=G.bagSlider
-    settingsControls[#settingsControls+1]=G.bagSliderLabel
     -- Member-first dashboard: self information and local personal loot records.
     local function card(x,y,w,h,titleText)
         local panel=CreateFrame("Frame",nil,content)
@@ -433,7 +394,6 @@ function G:Create()
     G.dashboard={player=playerBody,guild=guildBody,pity=pityBody,awards=awardsBody}
     if IWL.Armory then armory=IWL.Armory:Create(content) end
     if IWL.GuildCalendar then IWL.GuildCalendar:Create(content) end
-    if IWL.RequestsUI then IWL.RequestsUI:Create(content) end
     self:Refresh()
 end
 function G:Hide() if frame then frame:Hide() end end
@@ -485,10 +445,9 @@ function G:Refresh()
     end
     if subtitle then subtitle:SetText("Guild Rank: "..(rank or ((IsInGuild and IsInGuild()) and "Updating roster..." or "Not in a guild"))) end
     if IWL.GuildCalendar then IWL.GuildCalendar:Hide() end
-    if IWL.RequestsUI then IWL.RequestsUI:Hide() end
     for _,panel in ipairs(dashboardCards) do panel:Hide() end
     if armory then armory:Hide() end
-    G.position:SetText("");if profilePanel then profilePanel:Hide() end;if profileArmory then profileArmory:Hide() end;if profileBack then profileBack:Hide();if active~="Roster" or selected then searchBox:Hide() end;filterButton:Hide();rosterHeader:Hide();if rosterColumns then for _,c in ipairs(rosterColumns) do c:Hide() end end;if rosterSearchLabel then rosterSearchLabel:Hide() end end;G.rosterWheel:Hide();G.prev:Hide();G.next:Hide();G.refresh:Hide();G.loot:Hide();G.pity:Hide();G.history:Hide();G.pvp:Hide();G.gamesLeaderboard:Hide();if G.gameButtons then for _,b in ipairs(G.gameButtons) do b:Hide() end end;G.gowEvents:Hide();G.gowTeams:Hide();if bagToggle then bagToggle:Hide() end;if G.bagSlider then G.bagSlider:Hide();G.bagSliderLabel:Hide() end;if settingsControls then for _,control in ipairs(settingsControls) do if control~=settingsSearch or active~="Settings" then control:Hide() end end end
+    G.position:SetText("");if profilePanel then profilePanel:Hide() end;if profileArmory then profileArmory:Hide() end;if profileBack then profileBack:Hide();if active~="Roster" or selected then searchBox:Hide() end;filterButton:Hide();rosterHeader:Hide();if rosterColumns then for _,c in ipairs(rosterColumns) do c:Hide() end end;if rosterSearchLabel then rosterSearchLabel:Hide() end end;G.rosterWheel:Hide();G.prev:Hide();G.next:Hide();G.refresh:Hide();G.loot:Hide();G.pity:Hide();G.history:Hide();G.gamesLeaderboard:Hide();if G.gameButtons then for _,b in ipairs(G.gameButtons) do b:Hide() end end;if settingsControls then for _,control in ipairs(settingsControls) do if control~=settingsSearch or active~="Settings" then control:Hide() end end end
     local roster=IWL.GuildRoster
     local count,online,officers=roster:Counts()
     if IWL.GuildShell then IWL.GuildShell:Hide() end
@@ -631,10 +590,6 @@ function G:Refresh()
         heading:SetText("Officer Operations")
         detail:SetText("Manage official loot sessions, Loot Council, rolls and guild-wide award history.\n\nPersonal item pity and recent awards remain available to all members on their Dashboard.")
         if isOfficer then G.history:Show() end;if IWL.Permissions:Can("loot_manage") then G.loot:Show() end
-    elseif active=="PvP" then
-        heading:SetText("Guild PvP Rankings")
-        detail:SetText("Separate World PvP, Battlegrounds and confirmed Guild PvP Events, plus combined overview.\n\nPvP stats are local until a verified synchronization method is available.\n\nUse the button below to open the PvP leaderboard.")
-        G.pvp:Show()
     elseif active=="Games" then
         heading:SetText("Guild Games & Leaderboards")
         detail:SetText("Iron Wolves Arcade: Gem Blast, Iron Mines, and Wolf Solitaire.\n\nGem Blast has a separate guild high-score leaderboard; Iron Mines and Wolf Solitaire retain personal records.")
@@ -644,13 +599,6 @@ function G:Refresh()
     elseif active=="Events" then
         heading:SetText("");detail:SetText("")
         if IWL.GuildCalendar then IWL.GuildCalendar:Show() end
-    elseif active=="Requests" then
-        heading:SetText("");detail:SetText("")
-        if IWL.RequestsUI then IWL.RequestsUI:Show() end
-    elseif active=="Teams" then
-        heading:SetText("Guilds of WoW — Teams")
-        detail:SetText("View official guild teams and their membership from the imported Guilds of WoW export.\n\nThis beta includes a dated export snapshot, not automatic live synchronization.")
-        G.gowTeams:Show()
     else
         heading:SetText("Settings")
         detail:SetText("Search and browse settings by category. Changes are saved automatically.")
@@ -687,25 +635,12 @@ function G:Refresh()
             raiseButton:SetText("Raise on click: "..((not IronWolvesGuildDB or IronWolvesGuildDB.raiseOnClick~=false) and "ON" or "OFF"))
             priorityButton:Show();raiseButton:Show();priorityHelp:Show();raiseHelp:Show()
         end
-        local bag=matches("Minimap & Interface","minimap bag","buttons","tray")
-        local opacity=matches("Minimap & Interface","tray opacity","transparency","background","slider")
-        if bag or opacity then settingsHeadings.minimap:Show() end
-        if bag then
-            bagToggle:SetText('Minimap Bag: '..((IronWolvesGuildDB and IronWolvesGuildDB.minimapBagEnabled) and 'ON' or 'OFF'))
-            bagToggle:Show();settingsDescription.bag:Show()
-        end
-        if opacity then
-            local alpha=IWL.MinimapBag and IWL.MinimapBag:GetOpacity() or 0.22
-            G.bagSlider:SetValue(math.floor(alpha*20+0.5)*5)
-            G.bagSlider:Show();G.bagSliderLabel:Show();settingsDescription.opacity:Show()
-        end
     end
 end
 function G:Show()
     if not IWL:RequireIronWolves() then return end
     self:Create()
-    if IronWolvesPvPFrame then IronWolvesPvPFrame:Hide() end
-    frame:Show();if IWL.WindowFocus then IWL.WindowFocus:Register(frame);IWL.WindowFocus:Raise(frame) end;IWL.GuildRoster:Request();if IWL.GuildRequests then IWL.GuildRequests:RequestSync() end;self:Refresh()
+    frame:Show();if IWL.WindowFocus then IWL.WindowFocus:Register(frame);IWL.WindowFocus:Raise(frame) end;IWL.GuildRoster:Request();self:Refresh()
 end
 function G:Toggle()
     if not IWL:RequireIronWolves() then return end

@@ -1,4 +1,4 @@
-Iron Wolves Guild Companion v0.3.0-beta
+Iron Wolves Guild Companion v0.8.5
 
 IMPORTANT MIGRATION:
 1. Exit WoW Forever. Back up WTF/Account/<account>/SavedVariables/IronWolvesLoot.lua and .lua.bak.
@@ -10,7 +10,7 @@ IMPORTANT MIGRATION:
 7. DO NOT delete the original IronWolvesLoot.lua backup until data is verified.
 
 Commands: /iwg or /ironwolves opens Guild Companion; /iwl opens legacy loot manager.
-Minimap left-click opens Guild Companion; right-click shows Item Pity.
+Open Guild Companion with J. Use /iwl pity for personal item pity.
 
 The WoW client does not provide verified account/main-alt ownership via its guild roster. Profiles are read-only character records in Phase 1.
 Guild rank index 0,1,2 permissions inherited from tested v0.2.6.
@@ -18,32 +18,37 @@ No direct website or Iron Herald synchronization.
 WoW Forever client testing is required. Do not use for live loot until tested.
 
 
-PvP MODULE - v0.3.2 beta
-/iwg pvp - open the PvP window
-/iwpvp - open the PvP window
-/iwg pvp diagnostic - inspect available PvP APIs
-/iwg pvp event Event Name ; Character - guild rank 1-3 officer records LOCAL attendance
+Version 0.8.5
 
-World PvP and battleground historical statistics are intentionally marked unavailable until the WoW Forever client exposes validated data. Lifetime HK, when available, is not split by mode. Event records are local to this client, NOT synchronized or authoritative guild-wide. This beta does not modify loot data. The Frostforged crest is derived from the exact user-supplied image.
+Hall of Fame > Bounties is a guild PvP board. Any guild member can post a bounty
+with a reward and optional zone. Target or mouse over an opposing-faction player
+once per session, then enter their name or use Use target. A bounty stays open
+for seven days. Members can submit a short claim note. The person who posted the
+bounty can approve a claim or cancel it.
+Rewards are delivered manually in game. Show history includes closed and expired
+bounties from the past 30 days. The board syncs with guildmates on this version.
 
+Version 0.8.4
 
-0.3.3 Beta - Optional Overlord Forever integration
-- World PvP tab reads Overlord.Leaderboard:GetGuildMembers and GetGuildRating read-only.
-- Requires Overlord to be installed and its leaderboard indexes to have finished rebuilding.
-- Only currently cached guild roster names are displayed; refresh roster if missing.
-- Overlord campaign kills are not lifetime honorable kills or battleground kills.
-- No direct Guilds of WoW web/API access from WoW Lua. A separate authorized sync bridge is future work.
-- Existing loot saved variables and addon modules are preserved.
-- Install alongside Overlord; do not replace Overlord with this addon.
+Members shows the Companion version reported by online guildmates. Orange means
+an older release and green means current or newer. A blank means no recent report.
 
-0.3.4.1 Beta: Fix PvP tab click Lua error caused by boolean concatenation in World PvP summary. Preserves SavedVariables and Overlord integration.
+Version 0.8.3
 
-0.3.4.3 Beta: Black and gold UI overhaul. Original uploaded Iron Wolves crest. Opaque dashboard and PvP frames. Existing Overlord/loot logic retained.
+Use J to open the guild window. Games and Loot / Raid use the same panels as Overview.
+My Pity lists recorded items and current bonuses. My Loot History shows your awards.
+Officers can open Guild Loot History and export either history view to CSV.
+Guild history includes saved awards and records received from online loot officers.
+An online loot officer can send up to 100 recent awards per history sync request.
 
-0.3.4.4: explicit dashboard close button (Escape supported), mouse wheel roster navigation, gold/black Loot Manager skin. No changes to roll or pity rules.
+In Loot / Raid > Raid Teams, officers can create teams and manage guild characters on each roster.
+In Attendance, select a team and choose Record current raid while in a raid group.
+The record saves present and absent members of the selected team at that moment.
+Hover over a record to see the names. Earlier records opens locally saved unassigned attendance.
+Team changes and new attendance sync between guild members on v0.8.3. When opening
+these views, online officers can share saved teams and up to 30 recent attendance records each.
 
-0.3.5.0-beta: Guilds of WoW Events/Teams read-only snapshot integration. The embedded export is dated; updating Guilds of WoW separately does not refresh this snapshot. No GoW API keys or addon internals are accessed.
-
+PvP stats are in Hall of Fame. The Events tab uses the in-game calendar.
 
 v0.4.6 Beta - Member Profiles & Professions
 - Roster detail card with character information and member bio.

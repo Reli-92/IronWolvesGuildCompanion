@@ -104,7 +104,7 @@ function UI:RecordGemLeaderboard(name,level,score)
     local old=gm.leaderboard[key]
     score=tonumber(score) or 0; level=tonumber(level) or self:GetGemLevel(score)
     if score>0 and (not old or score>(tonumber(old.score) or 0)) then gm.leaderboard[key]={name=name,level=level,score=score,updated=time()} end
-    if self.gemLeaderboardFrame and self.gemLeaderboardFrame:IsShown() then self:RefreshGemLeaderboard() end
+    self:RefreshGemLeaderboard()
 end
 
 function UI:OnGemMessage(msg,sender)
@@ -146,6 +146,16 @@ function UI:ResetGemLeaderboard()
     self:GemSend("RESET~"..epoch); self:RefreshGemLeaderboard()
 end
 
+function UI:ConfirmGemLeaderboardReset()
+    if not IWL:IsOfficer() then return end
+    StaticPopupDialogs["IWGC_RESET_GEM_LEADERBOARD"] = {
+        text = "Reset the Iron Wolves Gem Blast guild leaderboard? This clears synchronized guild scores.",
+        button1 = "Reset", button2 = "Cancel", timeout = 0, whileDead = true, hideOnEscape = true,
+        preferredIndex = 3, OnAccept = function() UI:ResetGemLeaderboard() end,
+    }
+    StaticPopup_Show("IWGC_RESET_GEM_LEADERBOARD")
+end
+
 function UI:CreateGemLeaderboard()
     if self.gemLeaderboardFrame then return end
     local f=CreateFrame("Frame","IronWolvesGemLeaderboardFrame",UIParent,"BackdropTemplate")
@@ -154,24 +164,32 @@ function UI:CreateGemLeaderboard()
     f:SetBackdrop({bgFile="Interface\\DialogFrame\\UI-DialogBox-Background-Dark",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=16,insets={left=4,right=4,top=4,bottom=4}}); f:SetBackdropColor(.012,.014,.018,.99); f:SetBackdropBorderColor(.18,.72,.78,.9)
     MakeLabel(f,"IRON WOLVES GEM BLAST","GameFontNormalLarge","TOPLEFT",f,"TOPLEFT",20,-18):SetTextColor(.2,.9,1)
     MakeLabel(f,"GUILD LEADERBOARD","GameFontHighlightSmall","TOPLEFT",f,"TOPLEFT",20,-44)
-    local close=MakeCloseButton(f,-6,-6)
+    local close=MakeCloseButton(f,-6,-6);close._iwlClose=true
     MakeLabel(f,"#","GameFontNormalSmall","TOPLEFT",f,"TOPLEFT",22,-78); MakeLabel(f,"PLAYER","GameFontNormalSmall","TOPLEFT",f,"TOPLEFT",52,-78); MakeLabel(f,"LVL","GameFontNormalSmall","TOPLEFT",f,"TOPLEFT",270,-78); MakeLabel(f,"HIGH SCORE","GameFontNormalSmall","TOPLEFT",f,"TOPLEFT",325,-78)
     self.gemLeaderboardRows={}
     for i=1,10 do local row=CreateFrame("Frame",nil,f); row:SetSize(388,25); row:SetPoint("TOPLEFT",20,-92-(i-1)*27); row.rank=MakeLabel(row,"","GameFontHighlight","LEFT",row,"LEFT",2,0); row.name=MakeLabel(row,"","GameFontHighlight","LEFT",row,"LEFT",32,0); row.level=MakeLabel(row,"","GameFontHighlight","LEFT",row,"LEFT",250,0); row.score=MakeLabel(row,"","GameFontHighlight","RIGHT",row,"RIGHT",-4,0); self.gemLeaderboardRows[i]=row end
     local reset=MakeButton(f); reset:SetSize(180,28); reset:SetPoint("BOTTOMLEFT",20,18); reset:SetText("Reset Guild Leaderboard"); self.gemLeaderboardReset=reset
-    reset:SetScript("OnClick",function()
-        if not IWL:IsOfficer() then return end
-        StaticPopupDialogs["IWGC_RESET_GEM_LEADERBOARD"]={text="Reset the Iron Wolves Gem Blast guild leaderboard?\n\nThis will clear synchronized guild scores for everyone running IWL.",button1="Reset",button2="Cancel",OnAccept=function() UI:ResetGemLeaderboard() end,timeout=0,whileDead=true,hideOnEscape=true,preferredIndex=3}
-        StaticPopup_Show("IWGC_RESET_GEM_LEADERBOARD")
-    end)
+    reset:SetScript("OnClick", function() UI:ConfirmGemLeaderboardReset() end)
     MakeLabel(f,"Best score per guild member • Top 10","GameFontDisableSmall","BOTTOMRIGHT",f,"BOTTOMRIGHT",-20,26)
     self.gemLeaderboardFrame=f; f:Hide()
 end
 
+function UI:GemLeaderboardEntries()
+    local entries = {}
+    for _, entry in pairs(self.db.games.gemMatch.leaderboard or {}) do
+        entries[#entries + 1] = entry
+    end
+    table.sort(entries, function(a, b)
+        if a.score ~= b.score then return (a.score or 0) > (b.score or 0) end
+        return (a.name or "") < (b.name or "")
+    end)
+    return entries
+end
+
 function UI:RefreshGemLeaderboard()
+    if self.RefreshCompanion then self:RefreshCompanion() end
     if not self.gemLeaderboardRows or not IWL.Games.db then return end
-    local entries={}; for _,e in pairs(IWL.Games.db.games.gemMatch.leaderboard or {}) do entries[#entries+1]=e end
-    table.sort(entries,function(a,b) if (a.score or 0)==(b.score or 0) then return (a.name or "")<(b.name or "") end return (a.score or 0)>(b.score or 0) end)
+    local entries = self:GemLeaderboardEntries()
     local me=self:GetGemPlayerName():lower():gsub("%-.+$","")
     for i,row in ipairs(self.gemLeaderboardRows) do local e=entries[i]; row:SetShown(e~=nil); if e then row.rank:SetText(i); row.name:SetText(e.name or "Unknown"); row.level:SetText(e.level or self:GetGemLevel(e.score)); row.score:SetText(e.score or 0); local mine=(e.name or ""):lower():gsub("%-.+$","")==me; local r,g,b=1,1,1; if i==1 then r,g,b=1,.82,.15 elseif i==2 then r,g,b=.82,.86,.9 elseif i==3 then r,g,b=.82,.52,.25 elseif mine then r,g,b=.25,.9,.75 end; row.rank:SetTextColor(r,g,b); row.name:SetTextColor(r,g,b); row.level:SetTextColor(r,g,b); row.score:SetTextColor(r,g,b) end end
     if self.gemLeaderboardReset then self.gemLeaderboardReset:SetShown(IWL:IsOfficer()); self.gemLeaderboardReset:SetEnabled(IWL:IsOfficer()) end

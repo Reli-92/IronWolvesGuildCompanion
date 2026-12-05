@@ -4,7 +4,7 @@
 ## Author: Iron Wolves; Guildy by Conoar
 ## OptionalDeps: EllesmereUI
 ## X-License: GPL-3.0-or-later (GuildInterface component)
-## Version: 0.8.1
+## Version: 0.8.5
 ## SavedVariables: IronWolvesLootDB, IronWolvesGuildDB, GuildyDB
 
 Config.lua
@@ -27,22 +27,15 @@ Guild/Presence.lua
 Guild/Armory.lua
 Guild/ProfileArmory.lua
 Guild/Calendar.lua
-Guild/Requests.lua
-Guild/RequestsUI.lua
 Guild/Games.lua
 Guild/Shell.lua
 Guild/Dashboard.lua
 Guild/Events.lua
 Guild/Management.lua
-GoW/EventsSnapshot.lua
-GoW/TeamsSnapshot.lua
-GoW/UI.lua
-PvP/Core.lua
-PvP/Overlord.lua
-PvP/UI.lua
+Guild/RaidTeams.lua
+Guild/Bounties.lua
 
 WindowFocus.lua
-MinimapBag.lua
 
 LootDiagnostics.lua
 
@@ -124,6 +117,7 @@ GuildInterface\UI\TabMembers.lua
 GuildInterface\UI\TabOverview.lua
 GuildInterface\UI\OverviewEndgame.lua
 GuildInterface\UI\FamePicker.lua
+GuildInterface\UI\BountyBoard.lua
 GuildInterface\UI\TabFame.lua
 GuildInterface\UI\TabProfessions.lua
 GuildInterface\UI\TabInfo.lua
@@ -136,5 +130,6 @@ GuildInterface\UI\BankContents.lua
 GuildInterface\UI\TabCommunities.lua
 GuildInterface\UI\Options.lua
 GuildInterface\UI\Shots.lua
+GuildInterface\UI\CompanionPanels.lua
 GuildInterface\UI\IronWolves.lua
 GuildInterface\Core\Init.lua

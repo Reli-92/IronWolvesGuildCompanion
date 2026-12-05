@@ -290,9 +290,14 @@ local function Build(panel)
   view.Fresh = W.Text(toolbar, "GameFontDisableSmall") -- how many members the values come from
   local pageOptions = {}
   for i, page in ipairs(S.PAGES) do pageOptions[i] = { value = page.key, text = L["FAME_PAGE_" .. page.key:upper()] } end
+  pageOptions[#pageOptions + 1] = {value = "bounties", text = "Bounties"}
   view.Pages = W.Segmented(toolbar, pageOptions, function(value)
-    view.page = value
-    view.mode = "home"
+    if value == "bounties" then
+      view.mode = "bounties"
+    else
+      view.page = value
+      view.mode = "home"
+    end
     view:Refresh()
   end)
   shell:Left(view.Pages)
@@ -1401,8 +1406,24 @@ local function MemberTable(titleText, cols, fill)
     if self.period == "last" and self:LaunchMonth() then self.period = "all" end
     -- the guild's dungeons as the own faction sees them (Stats.SetFaction)
     S.SetFaction((ns.Try(rawget(_G, "UnitFactionGroup"), "player")))
+    local inBounties = self.mode == "bounties"
+    self.Pages:SetValue(inBounties and "bounties" or self.page)
+    self.Period:SetShown(not inBounties)
+    self.AllButton:SetShown(not inBounties)
+    if inBounties then
+      if grid.editing then grid:SetEditing(false) end
+      UI.FamePicker.Hide()
+      grid.Edit:Hide()
+      self.Fresh:SetText("")
+      self.Home:Hide()
+      self.Detail:Hide()
+      if not self.Bounties then self.Bounties = UI.BuildBountyBoard(panel) end
+      self.Bounties:Show()
+      self.Bounties:Refresh()
+      return
+    end
+    if self.Bounties then self.Bounties:Hide() end
     self.Period:SetValue(self.period)
-    self.Pages:SetValue(self.page)
     local entries = ns.GameStats.Entries()
     local counts = { self = 0, seen = 0, relay = 0 }
     for _, entry in ipairs(entries) do
@@ -1456,3 +1477,10 @@ local function MemberTable(titleText, cols, fill)
 end
 
 UI.RegisterTab("fame", 7, "TAB_FAME", Build)
+
+ns.On("BOUNTIES", function()
+  local view = UI.TabView("fame")
+  if UI.IsShown() and UI.Current() == "fame" and view and view.Bounties and view.mode == "bounties" then
+    view.Bounties:Refresh()
+  end
+end)

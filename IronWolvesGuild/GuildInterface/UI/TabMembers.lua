@@ -23,7 +23,7 @@ local COLUMNS = {
   { key = "zone", width = 120 },
   { key = "lastOnline", width = 70 },
   { key = "joined", width = 80 }, -- member since (Core/Tenure.lua); hidden until the player adds it
-  { key = "guildy", width = 46, desc = true },
+  { key = "guildy", width = 88, desc = true }, -- saved column key from the original roster
   { key = "note", width = 210 },
   { key = "officerNote", width = 200 }, -- only for those who may read officer notes
 }
@@ -48,13 +48,12 @@ local DOT = "|TInterface\\AddOns\\IronWolvesGuild\\GuildInterface\\Textures\\Dot
 
 local ONLINE_COLOR = { 0.3, 0.9, 0.3 }
 
--- Guildy version of an online member as colored text: green = same or newer than mine, orange = older
-function UI.GuildyVersionText(m)
-  local version = m.online and ns.Sync.UserVersion(m.name)
+-- Green for current or newer Companion versions, orange for older ones.
+function UI.CompanionVersionText(m)
+  local version = root.GuildPresence:UserVersion(m.name, m.online)
   if not version then return nil end
-  if version == "" then return "|cffff9933" .. ns.L.GUILDY_OLD .. "|r" end
-  local cmp = ns.Protocol.CompareVersions(version, ns.Version())
-  return (cmp == -1 and "|cffff9933" or "|cff4ce64c") .. version .. "|r"
+  local older = ns.Protocol.CompareVersions(version, root.Version) == -1
+  return (older and "|cffff9933" or "|cff4ce64c") .. "v" .. version .. "|r"
 end
 
 local function ClassLabel(classFile)
@@ -556,6 +555,10 @@ local function Build(panel)
 
   view.Handles = handles
 
+  function view:OnShow()
+    root.GuildPresence:Query()
+  end
+
   function view:OnHide()
     if self.editing then self:SetEditing(false) end
     if self.managing then
@@ -649,7 +652,7 @@ local function Build(panel)
     row.ScoreHit:SetShown(score and not view.hidden.score or false)
     c.lastOnline:SetText(ns.Roster.LastOnlineText(m))
     c.joined:SetText(ns.Roster.TenureText(m) or "")
-    c.guildy:SetText(UI.GuildyVersionText(m) or "")
+    c.guildy:SetText(UI.CompanionVersionText(m) or "")
     c.note:SetText((m.note and m.note ~= "") and m.note or ("|cffff9a5a" .. L.NO_NOTE_CELL .. "|r"))
     c.officerNote:SetText(not view.viewOfficer and ""
       or (m.officerNote and m.officerNote ~= "") and m.officerNote or ("|cffff9a5a" .. L.NO_NOTE_CELL .. "|r"))
@@ -830,7 +833,7 @@ local function Build(panel)
     local mains = ns.Family.Mains(members, guild and guild.families, db and db.ownChars)
     local rankNames, noNote, noOfficerNote = {}, 0, 0
     for _, m in ipairs(members) do
-      m.guildy = m.online and ns.Sync.UserVersion(m.name) or nil
+      m.companionVersion = root.GuildPresence:UserVersion(m.name, m.online)
       m.ilvl = ItemLevel(guild, m)
       m.mainKey = mains[m.key]
       m.score = ns.GameActivity.ScoreOf(m.key)
