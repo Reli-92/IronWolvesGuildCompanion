@@ -13,40 +13,50 @@ Roster.version = 0
 local members, byKey, byGuid = {}, {}, {}
 local joined = {} -- nameKey -> days ago (from the event log)
 local pending = false
-local lastRequest = 0
 local emptyRetries = 0 -- requests again after an empty roster while in a guild
 local EMPTY_RETRIES = 5
 
--- rosterOnly leaves the guild event log alone (the regular request of Game/Ding.lua: the log's answer
--- would mean a second scan each time)
-function Roster.Request(force, rosterOnly)
-  local now = GetTime()
-  if not force and now - lastRequest < 10 then return end
-  lastRequest = now
-  local request = (C_GuildInfo and C_GuildInfo.GuildRoster) or rawget(_G, "GuildRoster")
-  if request then pcall(request) end
-  if rosterOnly then return end
-  local queryLog = rawget(_G, "QueryGuildEventLog")
-  if queryLog then pcall(queryLog) end
+-- Roster and event log requests share their respective cooldowns across the addon.
+local function RequestAfterGap(gap, resolve, waitForCombat)
+  local lastSent, pending = -math.huge, false
+  local function Request()
+    if pending or (IsInGuild and not IsInGuild()) then return end
+    local wait = lastSent + gap - GetTime()
+    if waitForCombat and InCombatLockdown and InCombatLockdown() then
+      wait = math.max(wait, gap)
+    end
+    if wait > 0 then
+      pending = true
+      C_Timer.After(wait, function()
+        pending = false
+        Request()
+      end)
+      return
+    end
+    local fn = resolve()
+    if type(fn) ~= "function" then return end
+    lastSent = GetTime()
+    pcall(fn)
+  end
+  return Request
 end
 
--- Online and offline lines in the chat ask for the roster (Game/Chat.lua). A guild of a thousand has
--- them every few seconds, and each answer was a whole scan and redraw: at most one request per
--- REQUEST_GAP seconds, the last change still asked for at the end of it.
-local REQUEST_GAP = 5
-local soon
+local RequestRoster = RequestAfterGap(10, function()
+  return (C_GuildInfo and C_GuildInfo.GuildRoster) or rawget(_G, "GuildRoster")
+end, true)
+
+Roster.RequestEventLog = RequestAfterGap(30, function()
+  return rawget(_G, "QueryGuildEventLog")
+end)
+
+-- Keep the existing call signature. Force also goes through the shared cooldown.
+function Roster.Request(_, rosterOnly)
+  RequestRoster()
+  if not rosterOnly then Roster.RequestEventLog() end
+end
+
 function Roster.RequestSoon()
-  if soon then return end
-  local wait = lastRequest + REQUEST_GAP - GetTime()
-  if wait <= 0 then
-    Roster.Request(true)
-    return
-  end
-  soon = true
-  C_Timer.After(wait, function()
-    soon = nil
-    Roster.Request(true)
-  end)
+  Roster.Request()
 end
 
 local function ReadEventLog()
